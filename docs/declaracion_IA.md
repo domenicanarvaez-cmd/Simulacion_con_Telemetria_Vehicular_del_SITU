@@ -170,8 +170,6 @@ Soy responsable del contenido final entregado. Entiendo el funcionamiento del al
 | Pregunté cómo subir mis cambios a GitHub | Recordar los pasos para trabajar con ramas, commits y Pull Requests | Ejecuté los comandos en mi terminal y revisé el PR en GitHub |
 | Consulté cómo corregir las observaciones de la revisión (PR #68) sobre mi parte | Mover el código a `server/src/busqueda/`, agregar comentarios JSDoc y pasar las pruebas al formato node:test | Verifiqué que `busquedaSecuencial.js` quedó en la carpeta correcta, leí los comentarios y ejecuté `npm test`: pasan las 65 pruebas, incluidas las 6 de búsqueda secuencial |
 
-**Responsabilidad:** Revisé, adapté y comprobé el trabajo realizado. Soy responsable del código y del contenido que entrego.
-
 
 **Proyecto:** Simulación con Telemetría Vehicular del SITU  
 **Actividad:** AA3-U2 – Heaps, Code Freeze e Informe Consolidado (issue #15)  
@@ -192,3 +190,5 @@ Soy responsable del contenido final entregado. Entiendo el funcionamiento del al
 ## Declaración
 
 Utilicé la IA como apoyo para organizar algunas partes del trabajo y mejorar la redacción del informe. Los resultados de las pruebas fueron obtenidos por el equipo y revisados antes de ser incluidos. La información final fue adaptada de acuerdo con nuestro proyecto y lo que realizamos durante la actividad.
+
+**Responsabilidad:** Revisé, adapté y comprobé el trabajo realizado. Soy responsable del código y del contenido que entrego.
