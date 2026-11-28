@@ -43,7 +43,7 @@ Resultados de `benchmark.js` (tiempo y variación de memoria heap promedio).
 
 ### 2.2 AA2: Búsqueda secuencial
 
-Resultados de `benchmarkBusqueda.js` (100 repeticiones por caso, arreglo de objetos buscados por `id`).
+Resultados de `benchmarkBusquedaAA3.js` (100 repeticiones por caso, arreglo de objetos buscados por `id`).
 
 | Registros (n) | Caso | Comparaciones | Tiempo promedio (ms) | Complejidad teórica |
 |---|---|---|---|---|
