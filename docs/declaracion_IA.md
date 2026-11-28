@@ -170,6 +170,7 @@ Soy responsable del contenido final entregado. Entiendo el funcionamiento del al
 | Pregunté cómo subir mis cambios a GitHub | Recordar los pasos para trabajar con ramas, commits y Pull Requests | Ejecuté los comandos en mi terminal y revisé el PR en GitHub |
 | Consulté cómo corregir las observaciones de la revisión (PR #68) sobre mi parte | Mover el código a `server/src/busqueda/`, agregar comentarios JSDoc y pasar las pruebas al formato node:test | Verifiqué que `busquedaSecuencial.js` quedó en la carpeta correcta, leí los comentarios y ejecuté `npm test`: pasan las 65 pruebas, incluidas las 6 de búsqueda secuencial |
 
+---
 
 **Proyecto:** Simulación con Telemetría Vehicular del SITU  
 **Actividad:** AA3-U2 – Heaps, Code Freeze e Informe Consolidado (issue #15)  
