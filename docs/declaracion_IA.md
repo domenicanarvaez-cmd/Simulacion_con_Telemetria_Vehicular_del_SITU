@@ -156,7 +156,6 @@ Soy responsable del contenido final entregado. Entiendo el funcionamiento del al
 
 **Validación final:** en la rama de integración ejecuté `npm test` (59 pruebas aprobadas, 0 fallidas), la demo con MergeSort y QuickSort, y el benchmark con `--expose-gc`. Verifiqué que el módulo no usa `.sort()`.
 
-
 ---
 
 ## AA2-U2 – Búsqueda secuencial (Jahir Campoverde)
