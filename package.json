@@ -21,7 +21,8 @@
     "test": "npm --workspace server test",
     "bench:complejidad": "node benchmarks/rnf01-complejidad.js",
     "bench:gc": "node benchmarks/rnf07-gc.js ingenua && node benchmarks/rnf07-gc.js buffer",
-    "bench:dijkstra": "node benchmarks/rnf09-dijkstra.js"
+    "bench:dijkstra": "node benchmarks/rnf09-dijkstra.js",
+    "test:defensa": "node pruebas/defensa.js"
   },
   "devDependencies": {
     "concurrently": "^9.1.0"
