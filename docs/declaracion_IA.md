@@ -171,7 +171,7 @@ Soy responsable del contenido final entregado. Entiendo el funcionamiento del al
 
 ---
 
-**Proyecto:** Simulación con Telemetría Vehicular del SITU  
+**Proyecto:** Simulación con Telemetría Vehicular del SITU
 **Actividad:** AA3-U2 – Heaps, Code Freeze e Informe Consolidado (issue #15)
 **Herramienta:** Claude (Anthropic)
 **Responsable:** Jahir Campoverde
@@ -306,6 +306,40 @@ Soy responsable de mi parte entregada. Entiendo cómo se ordenan los registros, 
 
 **Responsabilidad:** Revisé y entiendo el funcionamiento del benchmark. Soy responsable del contenido que entrego.
 
+---
+
+## AA3-U2 – Guía de pruebas para la defensa (Galo Benítez)
+
+**Herramienta:** ChatGPT (OpenAI)
+
+**Componente:** Matriz y ejecutor de pruebas para los módulos de ordenación, búsqueda y montículo mínimo.
+
+**Archivos relacionados:**
+- `pruebas/defensa.js`
+- `pruebas/matriz_pruebas.md`
+- `pruebas/Guia_Pruebas_Defensa_U2_Grupo03.md`
+
+### Alcance del uso
+
+Utilicé ChatGPT como apoyo para organizar la actividad asignada, revisar las pruebas unitarias existentes de los módulos desarrollados por el equipo y seleccionar casos representativos para la defensa. También me ayudó a estructurar un ejecutor automático de pruebas, preparar la matriz y organizar la documentación de la actividad. Revisé los archivos del repositorio y ejecuté el programa para comprobar los resultados.
+
+### Prompts utilizados
+
+| Prompt | Para qué lo usé | Cómo validé |
+|---|---|---|
+| Compartí el Issue #14 y solicité ayuda para organizar los entregables de la guía de pruebas para la defensa AA3-U2. | Identificar los requisitos de la actividad, los módulos que debían incluirse y los documentos solicitados. | Comparé la organización propuesta con las instrucciones del Issue #14. |
+| Consulté cómo revisar las pruebas existentes de MergeSort, QuickSort, búsqueda secuencial, búsqueda binaria y MonticuloMin directamente desde la rama `main`. | Recuperar los casos desarrollados por los integrantes y seleccionar pruebas representativas para la matriz. | Revisé los archivos `MergeSort.test.js`, `QuickSort.test.js`, `busquedaSecuencial.test.js`, `busquedaBinaria.test.js` y `MonticuloMin.test.js`. |
+| Solicité elaborar un ejecutor automático que integrara cinco casos de prueba para cada módulo, incluyendo casos normales y de borde, con resultados de aprobación o fallo. | Crear `pruebas/defensa.js` para ejecutar de forma conjunta los casos de ordenación, búsqueda y Heap. | Ejecuté `node pruebas/defensa.js` y comprobé que los 15 casos finalizaran correctamente, con 15 aprobados y 0 fallidos. |
+| Consulté cómo organizar los casos en una matriz de pruebas con ID, módulo, descripción, entrada, salida esperada, tipo, comando y resultado. | Estructurar `pruebas/matriz_pruebas.md` y la guía de la defensa. | Revisé que la matriz incluyera las ocho columnas solicitadas y los cinco casos mínimos por módulo. |
+| Solicité mejorar la presentación de la guía de pruebas, manteniendo un formato técnico sencillo y centrando el título y los datos institucionales. | Preparar `Guia_Pruebas_Defensa_U2_Grupo03.md` y su versión PDF. | Revisé la presentación del documento y comprobé que se conservaran las tablas y los casos de prueba. |
+
+### Validación final
+
+Se ejecutó `node pruebas/defensa.js`, obteniendo 15 pruebas aprobadas y 0 fallidas. Se verificaron los casos de ordenación, búsqueda y montículo mínimo, incluyendo los casos de borde correspondientes.
+
+### Responsabilidad
+
+Soy responsable del contenido final entregado. Revisé los casos seleccionados, comprobé el funcionamiento del ejecutor y verifiqué los resultados obtenidos antes de incorporarlos a la guía de pruebas.
 
 ---
 
