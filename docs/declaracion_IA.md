@@ -172,8 +172,8 @@ Soy responsable del contenido final entregado. Entiendo el funcionamiento del al
 ---
 
 **Proyecto:** Simulación con Telemetría Vehicular del SITU  
-**Actividad:** AA3-U2 – Heaps, Code Freeze e Informe Consolidado (issue #15)  
-**Herramienta:** Claude (Anthropic)  
+**Actividad:** AA3-U2 – Heaps, Code Freeze e Informe Consolidado (issue #15)
+**Herramienta:** Claude (Anthropic)
 **Responsable:** Jahir Campoverde
 
 ## Registro de prompts

@@ -5,10 +5,10 @@
 El simulador de telemetría vehicular del SITU procesa tramas de las unidades de transporte de Loja mediante seis módulos conectados en secuencia (Figura 1, `arquitectura_sistema.png`):
 
 1. **Ingesta** (`simulator/index.js` y `server/src/ingesta.js`): el simulador genera las tramas de telemetría y `ingesta.js` las recibe. `validacion.js` verifica que sean correctas antes de procesarlas.
-2. **BufferCircular** (`server/src/BufferCircular.js`): almacena las tramas más recientes en una estructura de capacidad fija. Insertar y consultar cuesta O(1), y cuando se llena sobrescribe el dato más antiguo, por lo que la memoria se mantiene acotada.
+2. **BufferCircular** (`server/src/BufferCircular.js`): almacena las tramas más recientes en una estructura de capacidad fija. Insertar y consultar cuestan O(1), y cuando se llena sobrescribe el dato más antiguo, por lo que la memoria se mantiene acotada.
 3. **Ordenación (AA1)** (`MergeSort.js`, `QuickSort.js`, `benchmark.js` y `comparadores.js`): ordena las tramas con comparadores configurables y permite comparar el rendimiento de ambos algoritmos.
 4. **Búsqueda (AA2)** (`busquedaSecuencial.js`): localiza tramas o unidades específicas recorriendo los datos en O(n), sin exigir orden previo.
-5. **Heap (AA3)** (`server/src/heap/Heap.js` y `ColaPrioridad.js`): `Heap.js` es un montículo binario con comparador configurable (mínimo o máximo) y `ColaPrioridad.js` lo usa para priorizar los registros más urgentes del SITU. Insertar y extraer cuestan O(log n) y ver la raíz O(1).
+5. **Heap (AA3)** (`server/src/heap/Heap.js`): es un montículo binario con comparador configurable (mínimo o máximo) para priorizar registros urgentes del SITU. Insertar y extraer cuestan O(log n) y ver la raíz O(1). La integración de la envoltura de cola de prioridad corresponde a la rama específica de AA3.
 6. **Dashboard** (`Metricas.js` y la interfaz web): presenta las métricas y los resultados al usuario.
 
 El BufferCircular acota la memoria, y las etapas siguientes trabajan sobre ese conjunto limitado. El heap permite obtener los elementos más urgentes sin reordenar todo el conjunto cada vez que llega un dato nuevo.
@@ -43,7 +43,7 @@ Resultados de `benchmark.js` (tiempo y variación de memoria heap promedio).
 
 ### 2.2 AA2: Búsqueda secuencial
 
-Resultados de `benchmarkBusquedaAA3.js` (100 repeticiones por caso, arreglo de objetos buscados por `id`).
+Resultados de `server/src/busqueda/benchmarkBusqueda.js` (1 000 búsquedas por volumen en memoria; 30 búsquedas secuenciales y 1 000 binarias sobre archivo).
 
 | Registros (n) | Caso | Comparaciones | Tiempo promedio (ms) | Complejidad teórica |
 |---|---|---|---|---|
@@ -66,9 +66,9 @@ Resultados de `benchmarkBusquedaAA3.js` (100 repeticiones por caso, arreglo de o
 
 *Los tiempos corresponden a una sola máquina y pueden variar entre ejecuciones.*
 
-### 2.3 AA3: Heap (ColaPrioridad) frente a MergeSort completo
+### 2.3 AA3: Heap frente a ordenación completa
 
-Resultados de `benchmarkHeap.js`: obtener los k = 10 elementos más urgentes con el heap, frente a ordenar todo el arreglo con MergeSort.
+El módulo base `server/src/heap/Heap.js` proporciona insertar y extraer en O(log n), y ver la raíz en O(1). Esta rama aún no incluye el script `benchmarkHeap.js`; por ello, los valores siguientes deben reemplazarse por una ejecución reproducible al integrar la rama de cola de prioridad.
 
 | Registros (n) | k | Método | Tiempo promedio (ms) | Delta heap promedio (MB) |
 |---|---|---|---|---|
