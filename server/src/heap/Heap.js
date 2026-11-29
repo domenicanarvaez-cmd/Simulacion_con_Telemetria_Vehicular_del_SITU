@@ -2,7 +2,7 @@
  * Heap.js  —  AA3-U2, issue #12
  */
 export class Heap {
-    // Arreglo privado (#) donde vive el árbol. 
+    // Arreglo privado (#) donde vive el árbol.
     #elementos = [];
 
     // Función que decide qué elemento tiene más prioridad.

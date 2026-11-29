@@ -48,7 +48,9 @@ function medir(fn) {
     return {
         resultado,
         tiempoMs: t1 - t0,
-        heapDeltaBytes: Math.max(0, memDespues - memAntes),
+        heapAntesBytes: memAntes,
+        heapDespuesBytes: memDespues,
+        heapDeltaBytes: memDespues - memAntes,
     };
 }
 
@@ -65,8 +67,8 @@ const filas = [];
 
 for (const n of VOLUMENES) {
     console.log(`Ejecutando benchmark para n = ${n.toLocaleString('es')} (k = ${K_URGENTES})...`);
-    let sumaTiempoHeap = 0, sumaMemHeap = 0;
-    let sumaTiempoMerge = 0, sumaMemMerge = 0;
+    let sumaTiempoHeap = 0, sumaMemHeap = 0, sumaHeapAntesHeap = 0, sumaHeapDespuesHeap = 0;
+    let sumaTiempoMerge = 0, sumaMemMerge = 0, sumaHeapAntesMerge = 0, sumaHeapDespuesMerge = 0;
 
     for (let rep = 1; rep <= REPETICIONES; rep++) {
         const datos = generarTelemetriaUrgencias(n, SEMILLA + n + rep);
@@ -84,15 +86,19 @@ for (const n of VOLUMENES) {
             return ordenados.slice(0, K_URGENTES);
         });
 
-        // Verificar que ambos métodos obtienen exactamente las mismas k prioridades
-        if (mHeap.resultado[0].retraso !== mMerge.resultado[0].retraso) {
-            throw new Error('Discrepancia en el elemento más urgente entre Heap y MergeSort');
+        // Verificar que ambos métodos obtienen exactamente los mismos k elementos prioritarios.
+        if (JSON.stringify(mHeap.resultado) !== JSON.stringify(mMerge.resultado)) {
+            throw new Error('Discrepancia en los elementos más urgentes entre Heap y MergeSort');
         }
 
         sumaTiempoHeap += mHeap.tiempoMs;
         sumaMemHeap += mHeap.heapDeltaBytes;
+        sumaHeapAntesHeap += mHeap.heapAntesBytes;
+        sumaHeapDespuesHeap += mHeap.heapDespuesBytes;
         sumaTiempoMerge += mMerge.tiempoMs;
         sumaMemMerge += mMerge.heapDeltaBytes;
+        sumaHeapAntesMerge += mMerge.heapAntesBytes;
+        sumaHeapDespuesMerge += mMerge.heapDespuesBytes;
     }
 
     filas.push({
@@ -100,6 +106,8 @@ for (const n of VOLUMENES) {
         k: K_URGENTES,
         metodo: 'ColaPrioridad (Heap)',
         tiempoMs: sumaTiempoHeap / REPETICIONES,
+        heapAntesMB: sumaHeapAntesHeap / REPETICIONES / (1024 * 1024),
+        heapDespuesMB: sumaHeapDespuesHeap / REPETICIONES / (1024 * 1024),
         heapMB: sumaMemHeap / REPETICIONES / (1024 * 1024),
     });
 
@@ -108,6 +116,8 @@ for (const n of VOLUMENES) {
         k: K_URGENTES,
         metodo: 'MergeSort completo',
         tiempoMs: sumaTiempoMerge / REPETICIONES,
+        heapAntesMB: sumaHeapAntesMerge / REPETICIONES / (1024 * 1024),
+        heapDespuesMB: sumaHeapDespuesMerge / REPETICIONES / (1024 * 1024),
         heapMB: sumaMemMerge / REPETICIONES / (1024 * 1024),
     });
 }
@@ -118,13 +128,15 @@ console.table(filas.map((f) => ({
     K: f.k,
     Metodo: f.metodo,
     'Tiempo prom. (ms)': Number(f.tiempoMs.toFixed(4)),
+    'Heap antes (MB)': Number(f.heapAntesMB.toFixed(4)),
+    'Heap después (MB)': Number(f.heapDespuesMB.toFixed(4)),
     'Delta Heap (MB)': Number(f.heapMB.toFixed(4)),
 })));
 
-const encabezado = 'registros,k,metodo,tiempo_promedio_ms,heap_delta_mb';
+const encabezado = 'registros,k,metodo,tiempo_promedio_ms,heap_antes_mb,heap_despues_mb,heap_delta_mb';
 const contenidoCSV = [
     encabezado,
-    ...filas.map((f) => `${f.registros},${f.k},"${f.metodo}",${f.tiempoMs.toFixed(6)},${f.heapMB.toFixed(6)}`),
+    ...filas.map((f) => `${f.registros},${f.k},"${f.metodo}",${f.tiempoMs.toFixed(6)},${f.heapAntesMB.toFixed(6)},${f.heapDespuesMB.toFixed(6)},${f.heapMB.toFixed(6)}`),
 ].join('\n') + '\n';
 
 writeFileSync(RUTA_CSV, contenidoCSV, 'utf8');

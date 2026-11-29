@@ -251,7 +251,7 @@ Utilicé ChatGPT como apoyo para comprender los requisitos de la actividad, revi
 
 > o podemos hacerlo tambien desde el git bash?
 
-**Uso del resultado:** Recibir orientación sobre cómo utilizar Git Bash para revisar el repositorio, gestionar ramas y ejecutar pruebas.
+**Uso del resultado:** Orientación sobre el uso de Git Bash para gestionar el repositorio y ejecutar pruebas.
 
 #### 3. Uso de Visual Studio Code
 
@@ -279,7 +279,7 @@ Soy responsable de mi parte entregada. Entiendo cómo se ordenan los registros, 
 | Prompt | Para qué lo usé | Cómo validé |
 |---|---|---|
 | "Revisa el repo y dime qué ya hay hecho del AA2" | Conocer el avance del equipo y definir los nombres de las funciones que usa el benchmark (contrato) | Comparé lo que me dijo con las ramas y los issues en GitHub |
-| "Revisa mi `benchmarkBusqueda.js` y corrige lo que este mal" | Correciones en `benchmarkBusqueda.js` para el issue #10: datos con semilla, ordenamiento con nuestro MergeSort, 1 000 claves de búsqueda (20 % inexistentes) y medición de tiempo, comparaciones y CPU | Lo ejecuté nuevamente con `node --expose-gc` y comprobé que, cuando faltan partes del equipo, avisa y las salta sin detenerse | 
+| "Revisa mi `benchmarkBusqueda.js` y corrige lo que este mal" | Correciones en `benchmarkBusqueda.js` para el issue #10: datos con semilla, ordenamiento con nuestro MergeSort, 1 000 claves de búsqueda (20 % inexistentes) y medición de tiempo, comparaciones y CPU | Lo ejecuté nuevamente con `node --expose-gc` y comprobé que, cuando faltan partes del equipo, avisa y las salta sin detenerse |
 
 **Responsabilidad:** Revisé y entiendo el funcionamiento del benchmark. Soy responsable del contenido que entrego.
 
@@ -294,15 +294,15 @@ Soy responsable de mi parte entregada. Entiendo cómo se ordenan los registros, 
 |---|---|---|
 | "Ahora quiero hacer el AA3, dime qué tengo que hacer y no olvides explicarme la teoría" | Claude explicó qué es un Heap (árbol en arreglo, propiedad del heap, subir y bajar) y guio en la generación `Heap.js`, `Heap.test.js` y `Heap-BigO.md` | Revisé el código y sus comentarios para entender cada método; ejecuté `npm test` en `server/` y pasaron las 10 pruebas del Heap y las 87 del proyecto |
 
-**Responsabilidad:** Revisé y entiendo el funcionamiento del Heap. Soy responsable del contenido que entrego.  
+**Responsabilidad:** Revisé y entiendo el funcionamiento del Heap. Soy responsable del contenido que entrego.
 
 ---
 
 ## AA3-U2 #13 – Cola de prioridad con Heap integrada a la telemetría (Dario Chillogallo)
 
-**Responsable:** @monao67 Dario Chillogallo  
-**Herramienta utilizada:** Gemini (Google)  
-**Componentes:** `server/src/heap/ColaPrioridad.js`, `server/src/heap/benchmarkHeap.js`, `server/test/ColaPrioridad.test.js` y `resultados_heap.csv`.
+**Responsable:** @monao67 Dario Chillogallo
+**Herramienta utilizada:** Gemini (Google)
+**Componentes:** `server/src/heap/ColaPrioridad.js`, `server/src/heap/benchmarkHeap.js`, `server/test/ColaPrioridad.test.js`, `pruebas/matriz_cola_prioridad.md` y `resultados_heap.csv`.
 
 ### Alcance del uso
 
@@ -315,6 +315,7 @@ Utilicé Gemini como apoyo para comprender el flujo de ramas e integración del 
 | "estas son las presentacions... analiza las diapos, en esas presentaciones y explicaelas de forma q yo pueda explicar en la exposicion frente a la clase" *(se adjuntó el PDF de presentación de la Unidad 2)* | Comprender a profundidad las métricas de AA2 y el planteamiento de pilas de deltas para preparar la defensa oral | Contrasté las cifras con `resultados_busqueda.csv` y la estructura de `Pila.js` del repositorio |
 | "Explica los entregables que se me ha asignado para esta actividad AA3" *(se adjuntaron las capturas de los issues #12–#16)* | Verificar dependencias entre ramas (`feat/heap` $\rightarrow$ `feature/heap-aa3`) y confirmar los entregables exactos del Issue #13 | Revisé `Heap.js` tras aprobar el merge y comprobé que `npm test` pasara las 87 pruebas base |
 | "aprobe el merge, ahora ya esta la data de DOmenica... dime como empezar ya" | Generar `ColaPrioridad.js` (con comparador multicriterio e `ingestarDesdeBuffer`), `ColaPrioridad.test.js` y `benchmarkHeap.js` | Ejecuté `npm test` (todas las pruebas aprobadas) y corrí `node --expose-gc server/src/heap/benchmarkHeap.js`, verificando `resultados_heap.csv` (con $n=500\,000$, Heap tarda $50,35\text{ ms}$ frente a $448,34\text{ ms}$ de MergeSort) |
+| "Añade a la matriz de la guía cinco casos de la cola de prioridad, con comandos y resultados" | Preparar `pruebas/matriz_cola_prioridad.md` con casos normal, borde y error | Verifiqué que los cinco IDs CP-HEAP-01 a CP-HEAP-05 coinciden con `ColaPrioridad.test.js` y pasan en `npm test` |
 
 ### Responsabilidad
 

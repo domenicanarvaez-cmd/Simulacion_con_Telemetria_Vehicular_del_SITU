@@ -54,6 +54,7 @@ npm test                    # pruebas unitarias
 npm run bench:complejidad   # RNF-01: costo por operación frente a la capacidad
 npm run bench:gc            # RNF-07: arreglo dinámico frente a BufferCircular
 npm run bench:dijkstra      # RNF-09: tiempo de Dijkstra frente al tamaño del grafo
+npm run bench:heap          # AA3: Top-k con Heap frente a MergeSort completo
 ```
 
 ## Estructura
