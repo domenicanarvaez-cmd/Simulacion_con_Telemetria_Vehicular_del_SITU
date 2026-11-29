@@ -169,7 +169,30 @@ Soy responsable del contenido final entregado. Entiendo el funcionamiento del al
 | Pregunté cómo subir mis cambios a GitHub | Recordar los pasos para trabajar con ramas, commits y Pull Requests | Ejecuté los comandos en mi terminal y revisé el PR en GitHub |
 | Consulté cómo corregir las observaciones de la revisión (PR #68) sobre mi parte | Mover el código a `server/src/busqueda/`, agregar comentarios JSDoc y pasar las pruebas al formato node:test | Verifiqué que `busquedaSecuencial.js` quedó en la carpeta correcta, leí los comentarios y ejecuté `npm test`: pasan las 65 pruebas, incluidas las 6 de búsqueda secuencial |
 
+---
+
+**Proyecto:** Simulación con Telemetría Vehicular del SITU
+**Actividad:** AA3-U2 – Heaps, Code Freeze e Informe Consolidado (issue #15)
+**Herramienta:** Claude (Anthropic)
+**Responsable:** Jahir Campoverde
+
+## Registro de prompts
+
+| N.º | Fecha | Prompt | Uso del resultado | Verificación |
+|---|---|---|---|---|
+| 1 | nov-2026 | Consulté cómo organizar las cinco tareas del issue #15 y qué debía incluir cada una. | Me ayudó a tener una idea de cómo organizar los documentos. | Revisé las indicaciones del issue para cumplir con lo solicitado. |
+| 2 | nov-2026 | Compartí las carpetas del proyecto para organizar el diagrama de acuerdo con nuestros archivos. | Utilicé la información para mejorar el diagrama y su explicación. | Revisé que los nombres fueran los mismos que usamos en el proyecto. |
+| 3 | nov-2026 | Compartí los resultados de `benchmark.js` y pedí ayuda para hacer la tabla y explicar los datos. | Organicé los resultados en una tabla para el informe. | Comprobé que los valores fueran iguales a los obtenidos en las pruebas. |
+| 4 | nov-2026 | Compartí el código de búsqueda secuencial y consulté cómo medirlo y presentar sus resultados. | Utilicé la ayuda para preparar la medición y la tabla de AA2. | Ejecuté las pruebas y revisé los resultados. |
+| 5 | nov-2026 | Compartí los archivos del heap de mi compañero y pedí ayuda para organizar los resultados de AA3. | Utilicé la información para preparar la tabla y su explicación. | Revisé los datos junto con el trabajo de mi compañero. |
+| 6 | nov-2026 | Consulté cómo colocar las referencias bibliográficas en formato IEEE. | Utilicé la guía para organizar las referencias del informe. | Revisé las fuentes y dejé las que realmente consultamos. |
+
+## Declaración
+
+Utilicé la IA como apoyo para organizar algunas partes del trabajo y mejorar la redacción del informe. Los resultados de las pruebas fueron obtenidos por el equipo y revisados antes de ser incluidos. La información final fue adaptada de acuerdo con nuestro proyecto y lo que realizamos durante la actividad.
+
 **Responsabilidad:** Revisé, adapté y comprobé el trabajo realizado. Soy responsable del código y del contenido que entrego.
+
 
 ---
 
@@ -283,6 +306,40 @@ Soy responsable de mi parte entregada. Entiendo cómo se ordenan los registros, 
 
 **Responsabilidad:** Revisé y entiendo el funcionamiento del benchmark. Soy responsable del contenido que entrego.
 
+---
+
+## AA3-U2 – Guía de pruebas para la defensa (Galo Benítez)
+
+**Herramienta:** ChatGPT (OpenAI)
+
+**Componente:** Matriz y ejecutor de pruebas para los módulos de ordenación, búsqueda y montículo mínimo.
+
+**Archivos relacionados:**
+- `pruebas/defensa.js`
+- `pruebas/matriz_pruebas.md`
+- `pruebas/Guia_Pruebas_Defensa_U2_Grupo03.md`
+
+### Alcance del uso
+
+Utilicé ChatGPT como apoyo para organizar la actividad asignada, revisar las pruebas unitarias existentes de los módulos desarrollados por el equipo y seleccionar casos representativos para la defensa. También me ayudó a estructurar un ejecutor automático de pruebas, preparar la matriz y organizar la documentación de la actividad. Revisé los archivos del repositorio y ejecuté el programa para comprobar los resultados.
+
+### Prompts utilizados
+
+| Prompt | Para qué lo usé | Cómo validé |
+|---|---|---|
+| Compartí el Issue #14 y solicité ayuda para organizar los entregables de la guía de pruebas para la defensa AA3-U2. | Identificar los requisitos de la actividad, los módulos que debían incluirse y los documentos solicitados. | Comparé la organización propuesta con las instrucciones del Issue #14. |
+| Consulté cómo revisar las pruebas existentes de MergeSort, QuickSort, búsqueda secuencial, búsqueda binaria y MonticuloMin directamente desde la rama `main`. | Recuperar los casos desarrollados por los integrantes y seleccionar pruebas representativas para la matriz. | Revisé los archivos `MergeSort.test.js`, `QuickSort.test.js`, `busquedaSecuencial.test.js`, `busquedaBinaria.test.js` y `MonticuloMin.test.js`. |
+| Solicité elaborar un ejecutor automático que integrara cinco casos de prueba para cada módulo, incluyendo casos normales y de borde, con resultados de aprobación o fallo. | Crear `pruebas/defensa.js` para ejecutar de forma conjunta los casos de ordenación, búsqueda y Heap. | Ejecuté `node pruebas/defensa.js` y comprobé que los 15 casos finalizaran correctamente, con 15 aprobados y 0 fallidos. |
+| Consulté cómo organizar los casos en una matriz de pruebas con ID, módulo, descripción, entrada, salida esperada, tipo, comando y resultado. | Estructurar `pruebas/matriz_pruebas.md` y la guía de la defensa. | Revisé que la matriz incluyera las ocho columnas solicitadas y los cinco casos mínimos por módulo. |
+| Solicité mejorar la presentación de la guía de pruebas, manteniendo un formato técnico sencillo y centrando el título y los datos institucionales. | Preparar `Guia_Pruebas_Defensa_U2_Grupo03.md` y su versión PDF. | Revisé la presentación del documento y comprobé que se conservaran las tablas y los casos de prueba. |
+
+### Validación final
+
+Se ejecutó `node pruebas/defensa.js`, obteniendo 15 pruebas aprobadas y 0 fallidas. Se verificaron los casos de ordenación, búsqueda y montículo mínimo, incluyendo los casos de borde correspondientes.
+
+### Responsabilidad
+
+Soy responsable del contenido final entregado. Revisé los casos seleccionados, comprobé el funcionamiento del ejecutor y verifiqué los resultados obtenidos antes de incorporarlos a la guía de pruebas.
 
 ---
 
