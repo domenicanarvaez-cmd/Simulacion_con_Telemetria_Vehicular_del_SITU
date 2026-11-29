@@ -55,6 +55,7 @@ npm run test:defensa        # 15 casos de defensa AA3-U2
 npm run bench:complejidad   # RNF-01: costo por operación frente a la capacidad
 npm run bench:gc            # RNF-07: arreglo dinámico frente a BufferCircular
 npm run bench:dijkstra      # RNF-09: tiempo de Dijkstra frente al tamaño del grafo
+npm run bench:heap          # AA3: Top-k con Heap frente a MergeSort completo
 ```
 
 ## Estructura

@@ -1,0 +1,7 @@
+registros,k,metodo,tiempo_promedio_ms,heap_antes_mb,heap_despues_mb,heap_delta_mb
+1000,10,"ColaPrioridad (Heap)",0.192137,3.414362,3.610864,0.196503
+1000,10,"MergeSort completo",0.329133,3.415587,4.124068,0.708481
+50000,10,"ColaPrioridad (Heap)",2.909270,8.278038,9.470929,1.192891
+50000,10,"MergeSort completo",14.089400,8.272372,14.494778,6.222406
+500000,10,"ColaPrioridad (Heap)",29.707460,52.908702,66.539850,13.631148
+500000,10,"MergeSort completo",202.784790,52.908971,92.772076,39.863106
