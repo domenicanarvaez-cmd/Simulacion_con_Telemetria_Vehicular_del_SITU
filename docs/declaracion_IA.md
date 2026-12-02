@@ -377,3 +377,17 @@ Utilicé Gemini como apoyo para comprender el flujo de ramas e integración del 
 ### Responsabilidad
 
 Soy responsable del código y los resultados entregados. Entiendo cómo opera la cola de prioridad sobre el montículo binario en $\mathcal{O}(\log n)$, por qué clonar el objeto reutilizado de `BufferCircular.leer()` evita corrupción de datos y por qué extraer el Top-$k$ con Heap supera en tiempo y memoria a ordenar todo el arreglo con `MergeSort`.
+
+
+---
+
+## AA4-U2 #17 – Limpieza del código fuente final (Domenica Narvaez)
+
+**Herramienta:** Claude (Anthropic)
+
+| Prompt | Para qué lo usé | Cómo validé |
+|---|---|---|
+| "Esta es la tarea que tengo que hacer para este AA4, quiero que me guíes, no que hagas mi trabajo" | Orientación sobre qué revisar en una limpieza: `node_modules`, `.gitignore`, archivos sueltos, `console.log` de depuración y scripts de `package.json` | Revisé yo misma cada punto en el repositorio |
+| "Revisa si lo que hice es correcto" | Claude detectó que al editar borré las reglas de `node_modules/` del `.gitignore`; las restauré | Confirmé con `git status` que `node_modules` volvió a estar ignorado |
+
+**Responsabilidad:** Revisé y entiendo cada cambio de la limpieza. Soy responsable del contenido que entrego.
