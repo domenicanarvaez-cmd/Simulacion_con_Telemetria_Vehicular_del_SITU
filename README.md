@@ -2,7 +2,7 @@
 
 Simulación de telemetría vehicular del SITU en tiempo real con buffer circular para la evaluación y optimización de rutas en Loja.
 
-Proyecto ABP · Grupo 5 · Estructura de Datos · Carrera de Computación, UNL
+Proyecto ABP · Grupo 3 · Estructura de Datos · Carrera de Computación, UNL
 Docente: Ing. Cristian Ramiro Narváez Guillén
 Integrantes: Dario Chillogallo, Domenica Narvaez, Jose Maldonado, Jahir Campoverde, Galo Benitez
 
@@ -46,42 +46,35 @@ Prueba de estrés (1 000 tramas/s con 5 % de tramas inválidas), con el servidor
 ```bash
 npm run estres
 ```
-## Dashboard (React + Vite)
+## Mapa de Loja con OpenStreetMap
 
-El dashboard permite visualizar en tiempo real las métricas de telemetría
-vehicular, el estado de la flota, la evaluación de las rutas y los cambios
-realizados en los recorridos.
+El dashboard incorpora un mapa geográfico interactivo de la ciudad
+de Loja, Ecuador, utilizando OpenStreetMap y las librerías
+Leaflet y React Leaflet.
 
-### Componentes del dashboard
+### Características
 
-El dashboard está organizado mediante cinco componentes principales:
+- Muestra inicialmente la zona de Loja, centrada en las coordenadas
+  -3.99 de latitud y -79.20 de longitud.
+- Permite acercar y alejar la visualización mediante los controles
+  de zoom.
+- Permite desplazarse por el mapa mediante el arrastre del ratón.
+- Utiliza las capas cartográficas de OpenStreetMap.
+- Incluye la atribución correspondiente a OpenStreetMap contributors.
 
-- **Indicadores.jsx:** presenta seis tarjetas con las métricas principales:
-  tramas por segundo, latencia promedio, unidades activas, memoria heap,
-  ocupación del buffer y tramas perdidas o inválidas. Destaca la latencia
-  cuando supera los 200 ms.
+### Implementación
 
-- **GraficoSerie.jsx:** muestra gráficas de líneas con el historial de
-  mediciones, como la latencia de comunicación y el consumo de memoria.
+- **Mapa.jsx:** contiene el componente del mapa geográfico y configura
+  su ubicación inicial, nivel de zoom y capa cartográfica.
+- **main.jsx:** importa la hoja de estilos de Leaflet.
+- **estilos.css:** establece las dimensiones y presentación del mapa.
 
-- **MapaFlota.jsx:** representa la red vial y la ubicación de las unidades.
-  Colorea los tramos según la velocidad y muestra los recorridos actuales,
-  originales y propuestos.
+El mapa geográfico complementa el componente MapaFlota.jsx,
+que conserva la representación esquemática de la red vial
+y las unidades de transporte.
 
-- **TablaEvaluacion.jsx:** presenta información comparativa de las líneas:
-  distancia, tiempo, velocidad, tiempo detenido, emisiones de CO₂ y
-  cobertura de mediciones. Permite aplicar rutas propuestas y restaurar
-  los recorridos originales.
-
-- **PanelEscenarios.jsx:** muestra el historial de modificaciones de rutas
-  y permite deshacer o rehacer los cambios realizados.
-
-### Archivos principales del cliente
-
-- **App.jsx:** organiza la interfaz e integra los cinco componentes.
-- **useTelemetria.js:** administra la conexión con el servidor mediante
-  Socket.IO y recibe las métricas y los datos de la flota.
-- **main.jsx:** inicializa la aplicación React y carga los estilos.
+Se requiere conexión a Internet para cargar las imágenes
+cartográficas de OpenStreetMap.
 
 ## Pruebas
 

@@ -3,6 +3,7 @@ import { useTelemetria } from './useTelemetria.js';
 import Indicadores from './componentes/Indicadores.jsx';
 import GraficoSerie from './componentes/GraficoSerie.jsx';
 import MapaFlota from './componentes/MapaFlota.jsx';
+import Mapa from './componentes/Mapa.jsx';
 import TablaEvaluacion from './componentes/TablaEvaluacion.jsx';
 import PanelEscenarios from './componentes/PanelEscenarios.jsx';
 
@@ -17,12 +18,15 @@ export default function App() {
       <header>
         <div>
           <h1>Telemetría SITU</h1>
-          <p>Ingesta en tiempo real y evaluación de rutas · Grupo 5, Estructura de Datos UNL</p>
+          <p>Ingesta en tiempo real y evaluación de rutas · Grupo 3, Estructura de Datos UNL</p>
         </div>
         <span className={`estado ${conectado ? 'ok' : 'error'}`}>{conectado ? 'Conectado' : 'Sin conexión'}</span>
       </header>
 
       <Indicadores m={metricas} />
+
+      {/* Mapa geográfico real de Loja con OpenStreetMap */}
+      <Mapa />
 
       <main className="cuerpo">
         <MapaFlota red={red} flota={flota} evaluacion={evaluacion} seleccionada={seleccionada} />
