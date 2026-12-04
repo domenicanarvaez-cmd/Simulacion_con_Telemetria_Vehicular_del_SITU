@@ -10,6 +10,10 @@ dist/
 *.log
 .env
 .DS_Store
+Thumbs.db
 
-# datos generados por server/src/busqueda/generaDatos.js
-datos.jsonl
+# Archivos de bloqueo de LibreOffice (se crean al abrir un CSV)
+.~lock*
+
+# Datos generados por server/src/busqueda/generarDatos.js
+*.jsonl

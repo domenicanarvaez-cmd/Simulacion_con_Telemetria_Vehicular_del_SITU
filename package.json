@@ -23,6 +23,10 @@
     "bench:gc": "node benchmarks/rnf07-gc.js ingenua && node benchmarks/rnf07-gc.js buffer",
     "bench:dijkstra": "node benchmarks/rnf09-dijkstra.js",
     "bench:heap": "node --expose-gc server/src/heap/benchmarkHeap.js",
+    "bench:ordenamiento": "node --expose-gc server/src/ordenamiento/benchmark.js",
+    "bench:busqueda": "node --expose-gc server/src/busqueda/benchmarkBusqueda.js",
+    "bench:busqueda:casos": "node server/src/busqueda/benchmarkBusquedaAA3.js",
+    "demo:ordenamiento": "node src/ordenamiento/demo.js",
     "test:defensa": "node pruebas/defensa.js"
   },
   "devDependencies": {
