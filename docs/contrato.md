@@ -9,15 +9,60 @@ io(URL, { query: { rol: 'dashboard' } });
 
 ## Simulador → servidor
 
-`telemetria` — una trama por unidad y ciclo.
+`telemetria` — una trama por unidad y ciclo. Es un objeto JSON con **ocho campos, todos obligatorios**. `zona` es el único que puede valer `null`, pero la clave siempre debe estar presente.
 
-| Campo | Tipo | Validación |
-|---|---|---|
-| unidadId | entero | 1 a 4 294 967 295 |
-| lat | número | −90 a 90 |
-| lng | número | −180 a 180 |
-| velocidad | número (km/h) | 0 a 120 |
-| ts | número (ms, `Date.now()`) | finito y mayor que 0 |
+| Campo | Tipo | Unidad | Ejemplo | Validación | Descripción |
+|---|---|---|---|---|---|
+| `unidadId` | entero | — | `57` | 1 a 4 294 967 295 | Identifica al bus. |
+| `rutaId` | entero | — | `1` | entero ≥ 0 que corresponda a una línea de la red (hoy 0 a 3) | Ruta del SITU que recorre la unidad. Es el mismo identificador que `lineaId` en los eventos `rutas` y `evaluacion` (0 = L1, 1 = L2, 2 = L3, 3 = L4). |
+| `lat` | número | grados decimales | `-3.9925` | −90 a 90 | Latitud de la unidad. |
+| `lng` | número | grados decimales | `-79.2040` | −180 a 180 | Longitud de la unidad. |
+| `velocidad` | número | km/h | `18.4` | 0 a 120 | Velocidad en el momento de la trama. |
+| `detenido` | booleano | — | `false` | `true` o `false`; si es `true`, `velocidad` debe ser 0 | Indica si la unidad está detenida (por ejemplo, en una parada). |
+| `zona` | texto o `null` | — | `"eje-norte-sur"` | texto no vacío o `null` | Identificador de la zona de congestión en la que está la unidad; `null` si no está en ninguna. |
+| `ts` | número | milisegundos desde 1970 (`Date.now()`) | `1796360987490` | finito y mayor que 0 | Momento en que se generó la trama. |
+
+**Zonas de congestión definidas** (red de prueba del centro de Loja, `shared/redLoja.js`):
+
+| `zona` | Dónde |
+|---|---|
+| `"eje-oeste-este"` | Calles de la fila 3, entre las columnas 1 y 5 (avenida este-oeste más cargada). |
+| `"eje-norte-sur"` | Calles de la columna 3, entre las filas 2 y 4 (avenida norte-sur más cargada). |
+| `null` | Cualquier otro lugar. |
+
+### Ejemplo completo de trama
+
+Unidad en movimiento dentro de una zona de congestión:
+
+```json
+{
+  "unidadId": 57,
+  "rutaId": 1,
+  "lat": -3.9925,
+  "lng": -79.204,
+  "velocidad": 18.4,
+  "detenido": false,
+  "zona": "eje-norte-sur",
+  "ts": 1796360987490
+}
+```
+
+Unidad detenida en una parada, fuera de las zonas de congestión:
+
+```json
+{
+  "unidadId": 12,
+  "rutaId": 0,
+  "lat": -3.996,
+  "lng": -79.2145,
+  "velocidad": 0,
+  "detenido": true,
+  "zona": null,
+  "ts": 1796360988490
+}
+```
+
+Una trama a la que le falte un campo, tenga un valor fuera de rango o incumpla la regla de `detenido` es inválida: el servidor la descarta y la suma al contador `invalidas`.
 
 ## Servidor → simulador
 
