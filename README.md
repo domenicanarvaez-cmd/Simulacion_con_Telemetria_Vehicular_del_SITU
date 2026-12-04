@@ -2,7 +2,7 @@
 
 Simulación de telemetría vehicular del SITU en tiempo real con buffer circular para la evaluación y optimización de rutas en Loja.
 
-Proyecto ABP · Grupo 5 · Estructura de Datos · Carrera de Computación, UNL
+Proyecto ABP · Grupo 3 · Estructura de Datos · Carrera de Computación, UNL
 Docente: Ing. Cristian Ramiro Narváez Guillén
 Integrantes: Dario Chillogallo, Domenica Narvaez, Jose Maldonado, Jahir Campoverde, Galo Benitez
 
@@ -46,6 +46,35 @@ Prueba de estrés (1 000 tramas/s con 5 % de tramas inválidas), con el servidor
 ```bash
 npm run estres
 ```
+## Mapa de Loja con OpenStreetMap
+
+El dashboard incorpora un mapa geográfico interactivo de la ciudad
+de Loja, Ecuador, utilizando OpenStreetMap y las librerías
+Leaflet y React Leaflet.
+
+### Características
+
+- Muestra inicialmente la zona de Loja, centrada en las coordenadas
+  -3.99 de latitud y -79.20 de longitud.
+- Permite acercar y alejar la visualización mediante los controles
+  de zoom.
+- Permite desplazarse por el mapa mediante el arrastre del ratón.
+- Utiliza las capas cartográficas de OpenStreetMap.
+- Incluye la atribución correspondiente a OpenStreetMap contributors.
+
+### Implementación
+
+- **Mapa.jsx:** contiene el componente del mapa geográfico y configura
+  su ubicación inicial, nivel de zoom y capa cartográfica.
+- **main.jsx:** importa la hoja de estilos de Leaflet.
+- **estilos.css:** establece las dimensiones y presentación del mapa.
+
+El mapa geográfico complementa el componente MapaFlota.jsx,
+que conserva la representación esquemática de la red vial
+y las unidades de transporte.
+
+Se requiere conexión a Internet para cargar las imágenes
+cartográficas de OpenStreetMap.
 
 ## Pruebas
 
