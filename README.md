@@ -46,6 +46,95 @@ Prueba de estrés (1 000 tramas/s con 5 % de tramas inválidas), con el servidor
 ```bash
 npm run estres
 ```
+## Simulador
+
+Simula las unidades de transporte del SITU en Loja (`simulator/index.js`).
+Cada unidad recorre su línea tramo a tramo, ida y vuelta, con velocidad
+variable según la congestión de cada calle y detenciones en las paradas.
+Un único temporizador mueve todas las unidades y envía su telemetría al
+servidor por Socket.IO.
+
+### Cómo ejecutarlo
+
+El servidor debe estar encendido antes de iniciar el simulador. Con el
+proyecto ya instalado (ver Instalación), en dos terminales:
+
+```bash
+npm run servidor      # terminal 1: servidor en http://localhost:3000
+npm run simulador     # terminal 2: simulador
+```
+
+Al conectarse, el simulador muestra:
+
+```
+Simulador conectado a http://localhost:3000: 234 unidades × 1 Hz = 234 tramas/s
+```
+
+Si el servidor no está encendido, el simulador repite
+`Sin conexión con http://localhost:3000` hasta que lo esté. Para detenerlo:
+`Ctrl + C`.
+
+### Parámetros
+
+Se pasan al ejecutarlo directamente: `node simulator/index.js --unidades 100 --hz 10`.
+
+| Parámetro | Por defecto | Descripción |
+|---|---|---|
+| `--unidades` | 234 | Cantidad de unidades simuladas |
+| `--hz` | 1 | Tramas por segundo que envía cada unidad |
+| `--duracion` | 0 | Duración en segundos (0 = sin límite) |
+| `--invalidas` | 0 | Proporción de tramas defectuosas (0.05 = 5 %) |
+| `--url` | `http://localhost:3000` | Dirección del servidor |
+
+### Qué genera
+
+Un evento `telemetria` por unidad en cada ciclo, con esta trama:
+
+```json
+{ "unidadId": 7, "lat": -3.99, "lng": -79.2, "velocidad": 31.4, "ts": 1796409534104 }
+```
+
+| Campo | Descripción |
+|---|---|
+| `unidadId` | Identificador de la unidad (1 a N) |
+| `lat`, `lng` | Posición en grados |
+| `velocidad` | Velocidad en km/h, con un decimal |
+| `ts` | Marca de tiempo en milisegundos |
+
+Con `--invalidas` envía además tramas defectuosas a propósito (campos
+faltantes, coordenadas fuera de rango, velocidad negativa o texto corrupto)
+para probar la validación del servidor.
+
+### Cada cuánto envía tramas
+
+Cada unidad envía una trama cada `1000 / hz` ms. Con los valores por defecto
+es una trama por segundo por unidad, es decir, 234 tramas/s en total
+(`unidades × hz`). La prueba de estrés (`npm run estres`) sube la carga a
+100 unidades × 10 Hz = 1 000 tramas/s.
+
+### Cambios de ruta
+
+El simulador escucha el evento `rutas`. Cuando el servidor cambia el recorrido
+de una línea (botón **Aplicar propuesta** del dashboard), las unidades de esa
+línea se reubican en el nodo más cercano del nuevo recorrido y continúan desde
+ahí.
+
+### Funciones principales
+
+| Función | Recibe | Qué hace | Produce |
+|---|---|---|---|
+| `argumento(nombre, porDefecto)` | nombre del parámetro y valor por defecto | Lee `--nombre valor` de la línea de comandos | El valor leído o el valor por defecto |
+| `construirRuta(nodos, paradas)` | nodos y paradas de una línea | Arma la lista doblemente enlazada del recorrido y marca las paradas | Una `ListaDoble` |
+| `tramoActual(i)` | índice de la unidad | Busca el tramo que recorre según su nodo de origen y su sentido | El tramo (con `km` y `congestion`) |
+| `ubicar(i)` | índice de la unidad | Interpola la posición entre el nodo de origen y el siguiente | Actualiza `lat[i]` y `lng[i]` |
+| `mover(i, dt)` | unidad y segundos transcurridos | Espera si está en parada; si no, calcula la velocidad, avanza y cambia de nodo o de sentido al terminar el tramo | Actualiza velocidad, avance, nodo y posición |
+| `cambiarRuta({ lineaId, nodos, paradas })` | recorrido nuevo enviado por el servidor | Reconstruye la ruta y reubica las unidades de esa línea en el nodo más cercano | Actualiza `rutas` e imprime un aviso |
+| `tramaInvalida(i)` | índice de la unidad | Genera una trama defectuosa de uno de cuatro tipos | Un objeto incompleto o fuera de rango, o texto corrupto |
+
+La velocidad de cada unidad es `35 km/h × congestión del tramo × ruido (0,85 a 1,15)`,
+con tope de 50 km/h. En cada parada espera entre 5 y 12 segundos. El estado de las
+unidades se guarda en arreglos tipados (`Float64Array`, `Int8Array`) para ahorrar memoria.
+
 ## Mapa de Loja con OpenStreetMap
 
 El dashboard incorpora un mapa geográfico interactivo de la ciudad
