@@ -46,6 +46,42 @@ Prueba de estrés (1 000 tramas/s con 5 % de tramas inválidas), con el servidor
 ```bash
 npm run estres
 ```
+## Dashboard (React + Vite)
+
+El dashboard permite visualizar en tiempo real las métricas de telemetría
+vehicular, el estado de la flota, la evaluación de las rutas y los cambios
+realizados en los recorridos.
+
+### Componentes del dashboard
+
+El dashboard está organizado mediante cinco componentes principales:
+
+- **Indicadores.jsx:** presenta seis tarjetas con las métricas principales:
+  tramas por segundo, latencia promedio, unidades activas, memoria heap,
+  ocupación del buffer y tramas perdidas o inválidas. Destaca la latencia
+  cuando supera los 200 ms.
+
+- **GraficoSerie.jsx:** muestra gráficas de líneas con el historial de
+  mediciones, como la latencia de comunicación y el consumo de memoria.
+
+- **MapaFlota.jsx:** representa la red vial y la ubicación de las unidades.
+  Colorea los tramos según la velocidad y muestra los recorridos actuales,
+  originales y propuestos.
+
+- **TablaEvaluacion.jsx:** presenta información comparativa de las líneas:
+  distancia, tiempo, velocidad, tiempo detenido, emisiones de CO₂ y
+  cobertura de mediciones. Permite aplicar rutas propuestas y restaurar
+  los recorridos originales.
+
+- **PanelEscenarios.jsx:** muestra el historial de modificaciones de rutas
+  y permite deshacer o rehacer los cambios realizados.
+
+### Archivos principales del cliente
+
+- **App.jsx:** organiza la interfaz e integra los cinco componentes.
+- **useTelemetria.js:** administra la conexión con el servidor mediante
+  Socket.IO y recibe las métricas y los datos de la flota.
+- **main.jsx:** inicializa la aplicación React y carga los estilos.
 
 ## Pruebas
 
