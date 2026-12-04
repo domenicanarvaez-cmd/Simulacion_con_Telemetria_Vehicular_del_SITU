@@ -1,0 +1,13 @@
+registros,lugar,metodo,busquedas,tiempo_promedio_ms,comparaciones_promedio,peor_caso_teorico,cpu_promedio_us
+1000,Memoria,Secuencial,1000,0.001998,590.91,1000,6.019
+1000,Memoria,Binaria,1000,0.000692,9.23,10,1.346
+1000,Archivo,Secuencial,30,0.387024,582.87,1000,407.167
+1000,Archivo,Binaria,1000,0.002646,9.23,10,4.039
+50000,Memoria,Secuencial,1000,0.035765,29447.54,50000,38.176
+50000,Memoria,Binaria,1000,0.000368,14.91,16,1.941
+50000,Archivo,Secuencial,30,19.666340,29518.73,50000,24195.500
+50000,Archivo,Binaria,1000,0.003183,14.91,16,10.555
+500000,Memoria,Secuencial,1000,1.026713,295221.63,500000,1026.990
+500000,Memoria,Binaria,1000,0.000817,18.14,19,1.429
+500000,Archivo,Secuencial,30,265.572224,308338.30,500000,401046.733
+500000,Archivo,Binaria,1000,0.002888,18.14,19,13.965
