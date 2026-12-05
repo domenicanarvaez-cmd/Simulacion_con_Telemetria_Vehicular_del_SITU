@@ -105,3 +105,61 @@ tr.fila-original td { color: #5a616b; font-style: italic; background: #f7f8fa; }
     height: 360px;
   }
 }
+
+/* DASH-3: leyenda de rutas de transporte */
+
+.leyenda-rutas {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin-top: 12px;
+}
+
+.leyenda-ruta {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 11px;
+  border: 1px solid var(--borde);
+  border-radius: 20px;
+  background: #f8fafc;
+  color: var(--texto);
+  font-size: 0.8rem;
+}
+
+.leyenda-ruta-muestra {
+  display: inline-block;
+  width: 23px;
+  height: 5px;
+  border-radius: 5px;
+  flex-shrink: 0;
+}
+
+.tooltip-parada {
+  font-family: Arial, Helvetica, sans-serif;
+  font-size: 12px;
+  font-weight: bold;
+}
+
+.nota-rutas {
+  margin: 10px 0 0;
+  color: var(--suave);
+  font-size: 0.76rem;
+  line-height: 1.4;
+}
+/* DASH-3: estados de carga y errores de rutas */
+
+.estado-rutas {
+  color: var(--suave);
+  font-size: 0.85rem;
+  margin: 8px 0;
+}
+
+.error-rutas {
+  color: #a1271d;
+  background: #fbe1df;
+  padding: 10px;
+  border-radius: 6px;
+  font-size: 0.85rem;
+}
