@@ -30,12 +30,20 @@ export const config = {
   umbralLlegadaM: num('UMBRAL_LLEGADA_M', 20),
 
   /** Rangos de validación de tramas (RNF-06). */
+    /** Rangos de validación de tramas (RNF-06). Una trama fuera de la caja de Loja se descarta. */
   validacion: {
-    latMin: -90, latMax: 90,
-    lngMin: -180, lngMax: 180,
-    // El límite urbano es 40–50 km/h; solo se descartan valores imposibles.
-    velocidadMax: 120,
+    /** Límites geográficos de Loja, en grados. */
+    latMin: num('LAT_MIN', -4.15), latMax: num('LAT_MAX', -3.85),
+    lngMin: num('LNG_MIN', -79.35), lngMax: num('LNG_MAX', -79.10),
+    /** Velocidad máxima aceptada (km/h). El límite urbano es 40–50; solo se descartan valores imposibles. */
+    velocidadMax: num('VEL_MAX', 120),
   },
+
+  /** Intervalo máximo entre tramas de una unidad para acumular tiempo (s). Más que esto se asume pérdida de señal. */
+  dtMaximoS: num('DT_MAXIMO_S', 30),
+
+  /** Velocidad bajo la cual una unidad se considera detenida (km/h). */
+  velocidadDetenidaKmh: num('VEL_DETENIDA_KMH', 1),
 
   /**
    * Factores para estimar combustible y emisiones (RNF-10).
@@ -49,3 +57,4 @@ export const config = {
     velocidadReferenciaKmh: num('VEL_REFERENCIA', 25),
   },
 };
+

@@ -15,8 +15,8 @@ io(URL, { query: { rol: 'dashboard' } });
 |---|---|---|---|---|---|
 | `unidadId` | entero | — | `57` | 1 a 4 294 967 295 | Identifica al bus. |
 | `rutaId` | entero | — | `1` | entero ≥ 0 que corresponda a una línea de la red (hoy 0 a 3) | Ruta del SITU que recorre la unidad. Es el mismo identificador que `lineaId` en los eventos `rutas` y `evaluacion` (0 = L1, 1 = L2, 2 = L3, 3 = L4). |
-| `lat` | número | grados decimales | `-3.9925` | −90 a 90 | Latitud de la unidad. |
-| `lng` | número | grados decimales | `-79.2040` | −180 a 180 | Longitud de la unidad. |
+| `lat` | número | grados decimales | `-3.9925` | −4,15 a −3,85 | Latitud de la unidad. |
+| `lng` | número | grados decimales | `-79.2040` | −79,35 a −79,10 | Longitud de la unidad. |
 | `velocidad` | número | km/h | `18.4` | 0 a 120 | Velocidad en el momento de la trama. |
 | `detenido` | booleano | — | `false` | `true` o `false`; si es `true`, `velocidad` debe ser 0 | Indica si la unidad está detenida (por ejemplo, en una parada). |
 | `zona` | texto o `null` | — | `"eje-norte-sur"` | texto no vacío o `null` | Identificador de la zona de congestión en la que está la unidad; `null` si no está en ninguna. |

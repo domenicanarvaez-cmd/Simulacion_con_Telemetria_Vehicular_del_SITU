@@ -13,11 +13,6 @@ import { ListaDoble } from '../../../shared/ListaDoble.js';
 import { distanciaMetros } from '../../../shared/geo.js';
 import { lineaDeUnidad } from '../../../shared/redLoja.js';
 
-/** Velocidad bajo la cual la unidad se considera detenida (km/h). */
-const VELOCIDAD_DETENIDA = 1;
-/** Intervalo máximo entre tramas para acumular tiempo (s); por encima se asume pérdida de señal. */
-const DT_MAXIMO = 30;
-
 export class SeguimientoFlota {
   /**
    * @param {import('../rutas/Grafo.js').Grafo} grafo
@@ -25,12 +20,14 @@ export class SeguimientoFlota {
    * @param {import('../rutas/AcumuladorTramos.js').AcumuladorTramos} acumulador
    * @param {{maxUnidades:number, umbralLlegadaM:number}} opciones
    */
-  constructor(grafo, lineas, acumulador, { maxUnidades, umbralLlegadaM }) {
+  constructor(grafo, lineas, acumulador, { maxUnidades, umbralLlegadaM, dtMaximoS = 30, velocidadDetenidaKmh = 1}) {
     this.grafo = grafo;
     this.lineas = lineas;
     this.acumulador = acumulador;
     this.maxUnidades = maxUnidades;
     this.umbral = umbralLlegadaM;
+    this.dtMaximo = dtMaximoS;
+    this.velocidadDetenida = velocidadDetenidaKmh;
 
     this.lat = new Float64Array(maxUnidades);
     this.lng = new Float64Array(maxUnidades);
@@ -59,9 +56,9 @@ export class SeguimientoFlota {
       this.#iniciarUnidad(u, unidadId, lat, lng, ts);
     } else {
       const dt = (ts - this.tsAnterior[u]) / 1000;
-      if (dt > 0 && dt <= DT_MAXIMO) {
+      if (dt > 0 && dt <= this.dtMaximo) {
         this.segundosEnTramo[u] += dt;
-        if (velocidad < VELOCIDAD_DETENIDA) this.segundosDetenido[u] += dt;
+        if (velocidad < this.velocidadDetenida) this.segundosDetenido[u] += dt;
       }
       this.#detectarLlegada(u, lat, lng);
     }
