@@ -22,13 +22,18 @@ io(URL, { query: { rol: 'dashboard' } });
 | `zona` | texto o `null` | — | `"eje-norte-sur"` | texto no vacío o `null` | Identificador de la zona de congestión en la que está la unidad; `null` si no está en ninguna. |
 | `ts` | número | milisegundos desde 1970 (`Date.now()`) | `1796360987490` | finito y mayor que 0 | Momento en que se generó la trama. |
 
-**Zonas de congestión definidas** (red de prueba del centro de Loja, `shared/redLoja.js`):
+**Zonas de congestión definidas** (`shared/zonasCongestion.js`, evaluadas con `zonaEn(lat, lon, hora)`):
 
-| `zona` | Dónde |
-|---|---|
-| `"eje-oeste-este"` | Calles de la fila 3, entre las columnas 1 y 5 (avenida este-oeste más cargada). |
-| `"eje-norte-sur"` | Calles de la columna 3, entre las filas 2 y 4 (avenida norte-sur más cargada). |
-| `null` | Cualquier otro lugar. |
+| `zona` | Sector en Loja | Factor vel. | Horarios pico activos |
+|---|---|---|---|
+| `"centro-historico"` | Centro Histórico (10 de Agosto y Bolívar, radio 450 m) | `0.40` | 07:00–09:00, 12:00–14:00, 17:30–19:30 |
+| `"terminal-terrestre"` | Sector Terminal Terrestre y Av. 8 de Diciembre (radio 350 m) | `0.45` | 06:30–09:00, 12:00–14:00, 17:00–19:30 |
+| `"mercado-mayorista"` | Sector Mercado Mayorista y Av. Occidental (radio 350 m) | `0.50` | 06:00–10:00, 12:00–14:00 |
+| `"redondel-soldado"` | Redondel El Soldado y Av. Universitaria (radio 300 m) | `0.45` | 07:00–08:30, 12:30–14:00, 17:30–19:00 |
+| `"sector-la-argelia"` | Acceso Sur / UNL — Sector La Argelia (radio 400 m) | `0.50` | 07:00–08:30, 12:30–14:00, 17:30–19:00 |
+| `null` | Fuera de estas áreas o fuera de los horarios pico establecidos. | `1.00` | Todo el día |
+
+
 
 ### Ejemplo completo de trama
 
@@ -42,7 +47,7 @@ Unidad en movimiento dentro de una zona de congestión:
   "lng": -79.204,
   "velocidad": 18.4,
   "detenido": false,
-  "zona": "eje-norte-sur",
+  "zona": "centro-historico",
   "ts": 1796360987490
 }
 ```
