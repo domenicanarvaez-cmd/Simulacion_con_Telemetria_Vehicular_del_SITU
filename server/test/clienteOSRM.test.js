@@ -2,8 +2,12 @@
  * Pruebas del cliente de OSRM (RUT-3).
  *
  * Se ejecutan sin internet: `fetchFn` se reemplaza por una función falsa que
- * devuelve una respuesta de OSRM guardada en `datos/respuestaOSRM.json`
+ * devuelve una respuesta real de OSRM guardada en `datos/respuestaOSRM.json`
  * y registra cada llamada para verificar la caché.
+ *
+ * La respuesta guardada corresponde a las tres primeras paradas de la línea
+ * L2 (ida) de `shared/telemetria_rutas_loja.json`. Los valores esperados se
+ * leen de ese archivo, por lo que puede regenerarse sin modificar las pruebas.
  */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -14,12 +18,14 @@ const respuestaOSRM = JSON.parse(
   readFileSync(new URL('./datos/respuestaOSRM.json', import.meta.url), 'utf8'),
 );
 
-/** Paradas en el formato del proyecto ({ lat, lng }). */
+/** Paradas P-23, P-26 y P-24 de la línea L2 (ida), en el formato del proyecto ({ lat, lng }). */
 const paradas = [
-  { lat: -3.996, lng: -79.2014 },
-  { lat: -4.001, lng: -79.204 },
-  { lat: -4.006, lng: -79.199 },
+  { lat: -4.0326314, lng: -79.2019948 },
+  { lat: -4.0305861, lng: -79.2025536 },
+  { lat: -4.028734, lng: -79.2027443 },
 ];
+
+const rutaGuardada = respuestaOSRM.routes[0];
 
 /**
  * Crea una función de red falsa.
@@ -46,16 +52,15 @@ test('la URL envía las paradas en orden lng,lat separadas por ";"', () => {
   const url = cliente.construirUrl(paradas, false);
   assert.equal(
     url,
-    'http://osrm.local/route/v1/driving/-79.2014,-3.996;-79.204,-4.001;-79.199,-4.006'
+    'http://osrm.local/route/v1/driving/-79.2019948,-4.0326314;-79.2025536,-4.0305861;-79.2027443,-4.028734'
       + '?overview=full&geometries=geojson&alternatives=false',
   );
 });
 
 test('convertirRespuesta pasa la geometría de [lng, lat] a { lat, lng }', () => {
   const { principal } = convertirRespuesta(respuestaOSRM);
-  const original = respuestaOSRM.routes[0].geometry.coordinates;
+  const original = rutaGuardada.geometry.coordinates;
   assert.equal(principal.coordenadas.length, original.length);
-  assert.deepEqual(principal.coordenadas[0], { lat: -3.996, lng: -79.2014 });
   principal.coordenadas.forEach((punto, i) => {
     assert.deepEqual(punto, { lat: original[i][1], lng: original[i][0] });
   });
@@ -63,17 +68,21 @@ test('convertirRespuesta pasa la geometría de [lng, lat] a { lat, lng }', () =>
 
 test('convertirRespuesta copia distancia, duración y un tramo por par de paradas', () => {
   const { principal } = convertirRespuesta(respuestaOSRM);
-  assert.equal(principal.distanciaM, 1406.3);
-  assert.equal(principal.duracionS, 159.9);
+  assert.equal(principal.distanciaM, rutaGuardada.distance);
+  assert.equal(principal.duracionS, rutaGuardada.duration);
   assert.equal(principal.tramos.length, paradas.length - 1);
-  assert.deepEqual(principal.tramos[0], { distanciaM: 620.4, duracionS: 71.3 });
+  principal.tramos.forEach((tramo, i) => {
+    assert.deepEqual(tramo, { distanciaM: rutaGuardada.legs[i].distance, duracionS: rutaGuardada.legs[i].duration });
+  });
 });
 
 test('la primera ruta es la principal y el resto son alternativas', () => {
-  const { principal, alternativas } = convertirRespuesta(respuestaOSRM);
-  assert.equal(principal.distanciaM, respuestaOSRM.routes[0].distance);
+  // OSRM solo calcula alternativas entre dos puntos; se agrega una segunda ruta a la respuesta guardada.
+  const alternativa = { ...rutaGuardada, distance: rutaGuardada.distance + 100 };
+  const { principal, alternativas } = convertirRespuesta({ ...respuestaOSRM, routes: [rutaGuardada, alternativa] });
+  assert.equal(principal.distanciaM, rutaGuardada.distance);
   assert.equal(alternativas.length, 1);
-  assert.equal(alternativas[0].distanciaM, respuestaOSRM.routes[1].distance);
+  assert.equal(alternativas[0].distanciaM, alternativa.distance);
 });
 
 test('obtenerRuta devuelve la ruta convertida', async () => {
