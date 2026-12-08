@@ -33,7 +33,7 @@ import { fileURLToPath } from 'node:url';
 // Carpeta temporal del sistema operativo (para los .jsonl de prueba).
 import { tmpdir } from 'node:os';
 // MergeSort del AA1: ordena SIN usar .sort() (requisito del curso).
-import { mergeSort } from '../ordenamiento/MergeSort.js';
+import { mergeSort } from '../ordenamiento/mergeSort.js';
 
 // ---------------------------------------------------------------
 // 1. CONFIGURACIÓN DE LA PRUEBA

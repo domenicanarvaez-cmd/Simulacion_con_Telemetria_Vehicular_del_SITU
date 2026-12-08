@@ -41,7 +41,7 @@ export class Metricas {
 
   /**
    * Resume el intervalo actual y reinicia los contadores.
-   * @param {import('./BufferCircular.js').BufferCircular} buffer
+   * @param {import('./bufferCircular.js').BufferCircular} buffer
    */
   resumen(buffer) {
     const ahora = performance.now();

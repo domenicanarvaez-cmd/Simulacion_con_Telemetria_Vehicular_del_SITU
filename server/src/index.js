@@ -12,17 +12,17 @@
  * Uso: node src/index.js
  */
 import { Server } from 'socket.io';
-import { BufferCircular } from './BufferCircular.js';
-import { Metricas } from './Metricas.js';
+import { BufferCircular } from './bufferCircular.js';
+import { Metricas } from './metricas.js';
 import { esTramaValida } from './validacion.js';
 import { config } from './config.js';
 import { crearProcesador, crearConsumidor } from './ingesta.js';
-import { Grafo } from './rutas/Grafo.js';
-import { AcumuladorTramos } from './rutas/AcumuladorTramos.js';
-import { EvaluadorRutas } from './rutas/EvaluadorRutas.js';
-import { construirLinea, construirLineas } from './rutas/Lineas.js';
-import { SeguimientoFlota } from './flota/SeguimientoFlota.js';
-import { GestorEscenarios } from './escenarios/GestorEscenarios.js';
+import { Grafo } from './rutas/grafo.js';
+import { AcumuladorTramos } from './rutas/acumuladorTramos.js';
+import { EvaluadorRutas } from './rutas/evaluadorRutas.js';
+import { construirLinea, construirLineas } from './rutas/lineas.js';
+import { SeguimientoFlota } from './flota/seguimientoFlota.js';
+import { GestorEscenarios } from './escenarios/gestorEscenarios.js';
 import { construirRedLoja, paradasDeRecorrido } from '../../shared/redLoja.js';
 
 // Estructuras creadas una sola vez al iniciar.

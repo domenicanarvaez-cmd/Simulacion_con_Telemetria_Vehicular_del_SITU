@@ -1,9 +1,9 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { Grafo } from '../src/rutas/Grafo.js';
-import { AcumuladorTramos } from '../src/rutas/AcumuladorTramos.js';
-import { construirLineas } from '../src/rutas/Lineas.js';
-import { SeguimientoFlota } from '../src/flota/SeguimientoFlota.js';
+import { Grafo } from '../src/rutas/grafo.js';
+import { AcumuladorTramos } from '../src/rutas/acumuladorTramos.js';
+import { construirLineas } from '../src/rutas/lineas.js';
+import { SeguimientoFlota } from '../src/flota/seguimientoFlota.js';
 
 /** Línea recta de tres nodos separados ≈ 111 m (0,001° de latitud). */
 function escenario() {

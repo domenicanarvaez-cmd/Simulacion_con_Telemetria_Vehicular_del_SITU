@@ -9,7 +9,7 @@
  * de la unidad (ListaDoble), por lo que el costo es O(1). El estado vive en
  * arreglos tipados indexados por unidad, reservados al iniciar.
  */
-import { ListaDoble } from '../../../shared/ListaDoble.js';
+import { ListaDoble } from '../../../shared/listaDoble.js';
 import { distanciaMetros } from '../../../shared/geo.js';
 import { lineaDeUnidad } from '../../../shared/redLoja.js';
 
@@ -20,9 +20,9 @@ const DT_MAXIMO = 30;
 
 export class SeguimientoFlota {
   /**
-   * @param {import('../rutas/Grafo.js').Grafo} grafo
+   * @param {import('../rutas/grafo.js').Grafo} grafo
    * @param {{ruta:ListaDoble}[]} lineas
-   * @param {import('../rutas/AcumuladorTramos.js').AcumuladorTramos} acumulador
+   * @param {import('../rutas/acumuladorTramos.js').AcumuladorTramos} acumulador
    * @param {{maxUnidades:number, umbralLlegadaM:number}} opciones
    */
   constructor(grafo, lineas, acumulador, { maxUnidades, umbralLlegadaM }) {

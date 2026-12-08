@@ -7,13 +7,13 @@
  *  2. Buscar con Dijkstra el recorrido de menor tiempo entre los extremos
  *     de la línea y compararlo con el recorrido actual.
  */
-import { MonticuloMin } from './MonticuloMin.js';
+import { MonticuloMin } from './monticuloMin.js';
 import { litrosEstimados, kgCO2Estimados, sumar } from './emisiones.js';
 
 export class EvaluadorRutas {
   /**
-   * @param {import('./Grafo.js').Grafo} grafo
-   * @param {import('./AcumuladorTramos.js').AcumuladorTramos} acumulador
+   * @param {import('./grafo.js').Grafo} grafo
+   * @param {import('./acumuladorTramos.js').AcumuladorTramos} acumulador
    * @param {{consumoLporKm:number, consumoRalentiLporH:number, factorKgCO2porL:number, velocidadReferenciaKmh:number}} factores
    */
   constructor(grafo, acumulador, factores) {
@@ -98,7 +98,7 @@ export class EvaluadorRutas {
   /**
    * Evalúa una línea en sentido de ida y la compara con la ruta más rápida
    * entre sus extremos.
-   * @param {{id:number, nombre:string, color:string, ruta:import('../../../shared/ListaDoble.js').ListaDoble}} linea
+   * @param {{id:number, nombre:string, color:string, ruta:import('../../../shared/listaDoble.js').ListaDoble}} linea
    */
   evaluarLinea(linea, nodosOriginales = null) {
     const tramosActuales = [];

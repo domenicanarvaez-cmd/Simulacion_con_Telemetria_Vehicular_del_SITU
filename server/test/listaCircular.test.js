@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { ListaCircular } from '../../shared/ListaCircular.js';
-import { ListaDoble } from '../../shared/ListaDoble.js';
+import { ListaCircular } from '../../shared/listaCircular.js';
+import { ListaDoble } from '../../shared/listaDoble.js';
 
 test('lista circular vacía: tamaño 0, siguiente null y recorrer no falla', () => {
   const lc = new ListaCircular();

@@ -8,7 +8,7 @@
  *  - deshacer: lo mueve de `deshacer` a `rehacer` y restaura el recorrido anterior.
  *  - rehacer:  lo mueve de `rehacer` a `deshacer` y vuelve a aplicar el nuevo.
  */
-import { Pila } from './Pila.js';
+import { Pila } from './pila.js';
 
 export class GestorEscenarios {
   /**

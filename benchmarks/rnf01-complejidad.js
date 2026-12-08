@@ -14,7 +14,7 @@
  * ============================================================================
  */
 
-import { BufferCircular } from '../server/src/BufferCircular.js';
+import { BufferCircular } from '../server/src/bufferCircular.js';
 
 // Número de operaciones medidas por cada capacidad (SRS, RNF-01)
 const OPERACIONES = 1_000_000;
