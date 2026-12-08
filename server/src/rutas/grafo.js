@@ -11,7 +11,7 @@ export class Grafo {
     this.adyacencia = new Map();
     /** Coordenadas por id de nodo. */
     this.nodos = new Map();
-    /** Tramos indexados por id: { id, a, b, km }. */
+    /** Tramos indexados por id: { id, a, b, km, duracionLibreS }. */
     this.tramos = [];
   }
 
@@ -23,12 +23,14 @@ export class Grafo {
 
   /**
    * Agrega un tramo dirigido de `a` a `b`.
+   * @param {number} km
+   * @param {number|null} [duracionLibreS]  Tiempo de recorrido sin tráfico (OSRM), si se conoce.
    * @returns {number} Id del tramo.
    */
-  agregarTramo(a, b, km) {
+  agregarTramo(a, b, km, duracionLibreS = null) {
     if (!this.nodos.has(a) || !this.nodos.has(b)) throw new Error(`Tramo con nodo inexistente: ${a} → ${b}`);
     const id = this.tramos.length;
-    this.tramos.push({ id, a, b, km });
+    this.tramos.push({ id, a, b, km, duracionLibreS });
     this.adyacencia.get(a).push(id);
     return id;
   }
@@ -51,12 +53,12 @@ export class Grafo {
 
   /**
    * Construye el grafo a partir de la descripción de la red.
-   * @param {{nodos:{id:number,lat:number,lng:number}[], tramos:{a:number,b:number,km:number}[]}} red
+   * @param {{nodos:{id:number,lat:number,lng:number}[], tramos:{a:number,b:number,km:number,duracionLibreS?:number}[]}} red
    */
   static desdeRed(red) {
     const g = new Grafo();
     for (const n of red.nodos) g.agregarNodo(n.id, n.lat, n.lng);
-    for (const t of red.tramos) g.agregarTramo(t.a, t.b, t.km);
+    for (const t of red.tramos) g.agregarTramo(t.a, t.b, t.km, t.duracionLibreS ?? null);
     return g;
   }
 }

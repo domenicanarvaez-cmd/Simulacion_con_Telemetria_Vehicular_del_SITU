@@ -48,4 +48,15 @@ export const config = {
     factorKgCO2porL: num('FACTOR_CO2', 2.68),
     velocidadReferenciaKmh: num('VEL_REFERENCIA', 25),
   },
+
+  /**
+   * Detección de tramos congestionados (RUT-5).
+   * índice de congestión = tiempo real promedio / tiempo sin tráfico (OSRM).
+   */
+  congestion: {
+    /** Un tramo está congestionado si tarda al menos este múltiplo de su tiempo sin tráfico. */
+    umbralIndice: num('UMBRAL_CONGESTION', 1.5),
+    /** Pasadas mínimas para evaluar un tramo; con menos, el promedio no es confiable. */
+    pasadasMinimas: num('PASADAS_MINIMAS', 3),
+  },
 };
