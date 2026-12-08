@@ -18,7 +18,7 @@
  */
 
 import { PerformanceObserver, constants } from 'node:perf_hooks';
-import { BufferCircular } from '../server/src/BufferCircular.js';
+import { BufferCircular } from '../server/src/bufferCircular.js';
 
 // Estrategia elegida por línea de comandos (por defecto, el buffer)
 const modo = process.argv[2] === 'ingenua' ? 'ingenua' : 'buffer';

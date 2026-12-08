@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { busquedaBinaria } from "../src/busqueda/busquedaBinaria.js";
-import { mergeSort } from "../src/ordenamiento/MergeSort.js";
+import { mergeSort } from "../src/ordenamiento/mergeSort.js";
 import { generarRegistrosDesordenados } from "../src/busqueda/generarDesordenados.js";
 
 // Datos ordenados de ejemplo.

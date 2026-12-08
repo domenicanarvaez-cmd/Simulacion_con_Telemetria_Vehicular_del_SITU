@@ -6,11 +6,11 @@
  *   el último nodo enlaza directamente con el primero (`cola.siguiente === cabeza`).
  *   Permite que las unidades recorran el circuito de forma continua en O(1)
  *   por paso sin invertir su sentido de marcha.
- * - Usar `ListaDoble` (`shared/ListaDoble.js`) para **rutas lineales (ida y vuelta)**
+ * - Usar `ListaDoble` (`shared/listaDoble.js`) para **rutas lineales (ida y vuelta)**
  *   con dos terminales extremos donde el bus debe invertir su dirección al
  *   llegar al final del trayecto.
  */
-import { NodoRuta } from './ListaDoble.js';
+import { NodoRuta } from './listaDoble.js';
 
 export class ListaCircular {
   constructor() {

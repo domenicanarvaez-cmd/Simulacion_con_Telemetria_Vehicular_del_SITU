@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { Pila } from '../src/escenarios/Pila.js';
+import { Pila } from '../src/escenarios/pila.js';
 
 test('pila vacía: estado inicial, tamano 0 y peek devuelve null', () => {
   const p = new Pila();

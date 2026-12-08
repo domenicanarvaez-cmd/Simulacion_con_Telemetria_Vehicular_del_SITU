@@ -8,9 +8,9 @@
  *
  * Ejecutar:  node benchmarks/rnf09-dijkstra.js
  */
-import { Grafo } from '../server/src/rutas/Grafo.js';
-import { AcumuladorTramos } from '../server/src/rutas/AcumuladorTramos.js';
-import { EvaluadorRutas } from '../server/src/rutas/EvaluadorRutas.js';
+import { Grafo } from '../server/src/rutas/grafo.js';
+import { AcumuladorTramos } from '../server/src/rutas/acumuladorTramos.js';
+import { EvaluadorRutas } from '../server/src/rutas/evaluadorRutas.js';
 
 const LADOS = [10, 30, 100, 300];
 const REPETICIONES = 20;

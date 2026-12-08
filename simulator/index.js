@@ -15,7 +15,7 @@
  *   node index.js --invalidas 0.05                    5 % de tramas defectuosas (RNF-06)
  */
 import { io } from 'socket.io-client';
-import { ListaDoble } from '../shared/ListaDoble.js';
+import { ListaDoble } from '../shared/listaDoble.js';
 import { construirRedLoja, lineaDeUnidad } from '../shared/redLoja.js';
 import { distanciaMetros } from '../shared/geo.js';
 

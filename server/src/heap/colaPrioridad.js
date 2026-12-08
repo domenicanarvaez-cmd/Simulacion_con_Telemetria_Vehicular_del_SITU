@@ -2,7 +2,7 @@
  * Cola de prioridad sobre Heap binario para despachar alertas y unidades
  * críticas del SITU (mayor retraso o severidad primero).
  */
-import { Heap } from './Heap.js';
+import { Heap } from './heap.js';
 
 /**
  * Comparador por defecto para registros de telemetría del SITU:
@@ -80,7 +80,7 @@ export class ColaPrioridad {
      * drena tramas del BufferCircular y las encola evaluando alertas
      * (por ejemplo, velocidad excesiva > 50 km/h o unidad detenida = 0 km/h).
      *
-     * @param {import('../BufferCircular.js').BufferCircular} buffer
+     * @param {import('../bufferCircular.js').BufferCircular} buffer
      * @param {(trama: object) => number} [calcularRetraso]
      * @returns {number} Cantidad de tramas encoladas.
      */

@@ -1,12 +1,12 @@
 import assert from "node:assert/strict";
 
-import { mergeSort } from "../server/src/ordenamiento/MergeSort.js";
-import { quickSort } from "../server/src/ordenamiento/QuickSort.js";
+import { mergeSort } from "../server/src/ordenamiento/mergeSort.js";
+import { quickSort } from "../server/src/ordenamiento/quickSort.js";
 
 import { busquedaSecuencial } from "../server/src/busqueda/busquedaSecuencial.js";
 import { busquedaBinaria } from "../server/src/busqueda/busquedaBinaria.js";
 
-import { MonticuloMin } from "../server/src/rutas/MonticuloMin.js";
+import { MonticuloMin } from "../server/src/rutas/monticuloMin.js";
 
 const compararNumeros = (a, b) => a - b;
 const COMANDO = "node pruebas/defensa.js";

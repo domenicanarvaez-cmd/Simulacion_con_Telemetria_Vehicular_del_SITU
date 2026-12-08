@@ -13,8 +13,8 @@ import { writeFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import { mergeSort } from './MergeSort.js';
-import { quickSort } from './QuickSort.js';
+import { mergeSort } from './mergeSort.js';
+import { quickSort } from './quickSort.js';
 import { crearGenerador, generarRegistros } from './generador.js';
 
 // Configuración del benchmark

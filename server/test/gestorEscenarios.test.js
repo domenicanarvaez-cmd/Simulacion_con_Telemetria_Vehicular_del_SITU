@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { GestorEscenarios } from '../src/escenarios/GestorEscenarios.js';
+import { GestorEscenarios } from '../src/escenarios/gestorEscenarios.js';
 
 /** Gestor con un registro en memoria de los recorridos aplicados por línea. */
 function crear() {

@@ -11,8 +11,8 @@
  * el tamaño del `AcumuladorTramos`, donde cada pasada se registra en O(1).
  */
 import { distanciaMetros } from '../../../shared/geo.js';
-import { Grafo } from './Grafo.js';
-import { AcumuladorTramos } from './AcumuladorTramos.js';
+import { Grafo } from './grafo.js';
+import { AcumuladorTramos } from './acumuladorTramos.js';
 
 /**
  * Convierte las paradas de un trayecto de `shared/rutasSitu.js` al formato

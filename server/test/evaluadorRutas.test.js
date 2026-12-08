@@ -1,9 +1,9 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { Grafo } from '../src/rutas/Grafo.js';
-import { AcumuladorTramos } from '../src/rutas/AcumuladorTramos.js';
-import { EvaluadorRutas } from '../src/rutas/EvaluadorRutas.js';
-import { construirLineas } from '../src/rutas/Lineas.js';
+import { Grafo } from '../src/rutas/grafo.js';
+import { AcumuladorTramos } from '../src/rutas/acumuladorTramos.js';
+import { EvaluadorRutas } from '../src/rutas/evaluadorRutas.js';
+import { construirLineas } from '../src/rutas/lineas.js';
 
 const factores = { consumoLporKm: 0.4, consumoRalentiLporH: 2.5, factorKgCO2porL: 2.68, velocidadReferenciaKmh: 30 };
 

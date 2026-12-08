@@ -6,7 +6,7 @@
  *   definidos (origen y destino distintos): al llegar a la `cola` (`siguiente === null`)
  *   o a la `cabeza` (`anterior === null`), la unidad invierte su sentido de marcha
  *   (`1` ↔ `-1`) y recorre los tramos en sentido opuesto en O(1).
- * - Usar `ListaCircular` (`shared/ListaCircular.js`) para **rutas circulares**
+ * - Usar `ListaCircular` (`shared/listaCircular.js`) para **rutas circulares**
  *   (circuitos cerrados donde el último nodo conecta directamente con el primero):
  *   la unidad avanza continuamente sin invertir sentido ni detenerse en un terminal.
  */

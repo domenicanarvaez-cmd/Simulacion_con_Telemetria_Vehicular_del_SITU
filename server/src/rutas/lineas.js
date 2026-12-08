@@ -1,12 +1,12 @@
 /**
  * Construcción de las líneas del SITU como listas doblemente enlazadas.
  */
-import { ListaDoble } from '../../../shared/ListaDoble.js';
+import { ListaDoble } from '../../../shared/listaDoble.js';
 
 /**
  * Convierte una línea (secuencia de ids de nodo) en una ListaDoble cuyos
  * nodos guardan el tramo hacia el siguiente y hacia el anterior.
- * @param {import('./Grafo.js').Grafo} grafo
+ * @param {import('./grafo.js').Grafo} grafo
  * @param {{id:number, nombre:string, color:string, nodos:number[], paradas:number[]}} linea
  * @returns {{id:number, nombre:string, color:string, ruta:ListaDoble}}
  */

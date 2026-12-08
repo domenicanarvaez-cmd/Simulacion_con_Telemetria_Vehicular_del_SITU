@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { mergeSort } from '../src/ordenamiento/MergeSort.js';
+import { mergeSort } from '../src/ordenamiento/mergeSort.js';
 
 // Comparadores externos usados en las pruebas.
 const ascendente = (a, b) => a - b;

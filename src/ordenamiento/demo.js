@@ -1,7 +1,7 @@
 import { construirRedLoja, lineaDeUnidad} from '../../shared/redLoja.js';
 import { porRutaYTs } from './comparadores.js';
-import { mergeSort } from '../../server/src/ordenamiento/MergeSort.js';
-import { quickSort } from '../../server/src/ordenamiento/QuickSort.js';
+import { mergeSort } from '../../server/src/ordenamiento/mergeSort.js';
+import { quickSort } from '../../server/src/ordenamiento/quickSort.js';
 
 
 const nLineas = construirRedLoja().lineas.length;
