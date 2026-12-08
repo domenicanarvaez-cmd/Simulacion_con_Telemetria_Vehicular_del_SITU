@@ -1,0 +1,50 @@
+{
+  "code": "Ok",
+  "waypoints": [
+    { "name": "Avenida Universitaria", "location": [-79.2014, -3.996], "distance": 2.1 },
+    { "name": "Calle 10 de Agosto", "location": [-79.204, -4.001], "distance": 3.4 },
+    { "name": "Avenida Manuel Agustín Aguirre", "location": [-79.199, -4.006], "distance": 1.8 }
+  ],
+  "routes": [
+    {
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [-79.2014, -3.996],
+          [-79.2025, -3.9985],
+          [-79.204, -4.001],
+          [-79.2018, -4.0035],
+          [-79.199, -4.006]
+        ]
+      },
+      "legs": [
+        { "distance": 620.4, "duration": 71.3, "summary": "", "steps": [], "weight": 71.3 },
+        { "distance": 785.9, "duration": 88.6, "summary": "", "steps": [], "weight": 88.6 }
+      ],
+      "distance": 1406.3,
+      "duration": 159.9,
+      "weight_name": "routability",
+      "weight": 159.9
+    },
+    {
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [-79.2014, -3.996],
+          [-79.203, -3.9975],
+          [-79.204, -4.001],
+          [-79.2005, -4.0042],
+          [-79.199, -4.006]
+        ]
+      },
+      "legs": [
+        { "distance": 701.2, "duration": 80.4, "summary": "", "steps": [], "weight": 80.4 },
+        { "distance": 812.5, "duration": 95.1, "summary": "", "steps": [], "weight": 95.1 }
+      ],
+      "distance": 1513.7,
+      "duration": 175.5,
+      "weight_name": "routability",
+      "weight": 175.5
+    }
+  ]
+}
