@@ -1,22 +1,23 @@
 /**
  * Simulador de unidades del SITU (RF-02).
  *
- * Cada unidad recorre su línea tramo a tramo sobre la red vial, ida y vuelta,
- * con velocidad variable según la congestión de cada calle y detenciones en
- * las paradas. Un único temporizador mueve todas las unidades y emite una
- * trama por unidad en cada ciclo.
+ * Cada unidad pertenece a una línea real del SITU (rutaId: L2, L7 o L10) y
+ * recorre su trazado de ida y retorno, avanzando parada por parada: se mueve
+ * hasta la siguiente parada, espera unos segundos y continúa. Un único
+ * temporizador mueve todas las unidades y emite una trama por unidad en cada
+ * ciclo.
  *
  * Uso:
- *   node index.js [--unidades 234] [--hz 1] [--duracion 0] [--invalidas 0] [--url http://localhost:3000]
+ *   node index.js [--unidades 234] [--hz 1] [--duracion 0] [--invalidas 0] [--url http://localhost:3000] [--depurar 0]
  *
  * Ejemplos:
  *   node index.js                                     carga realista (234 tramas/s)
  *   node index.js --unidades 100 --hz 10              carga de estrés del SRS (1 000 tramas/s)
  *   node index.js --invalidas 0.05                    5 % de tramas defectuosas (RNF-06)
+ *   node index.js --unidades 3 --depurar 1            muestra en consola el avance de la unidad 1
  */
 import { io } from 'socket.io-client';
-import { ListaDoble } from '../shared/listaDoble.js';
-import { construirRedLoja, lineaDeUnidad } from '../shared/redLoja.js';
+import { LISTA_RUTAS_SITU } from '../shared/rutasSitu.js';
 import { distanciaMetros } from '../shared/geo.js';
 
 /** Lee `--nombre valor` de la línea de comandos. */
@@ -32,6 +33,7 @@ const HZ = argumento('hz', 1);
 const DURACION_S = argumento('duracion', 0);
 const PROPORCION_INVALIDAS = argumento('invalidas', 0);
 const URL = argumento('url', 'http://localhost:3000');
+const DEPURAR = argumento('depurar', 0);
 
 /** Velocidad de un bus en flujo libre (km/h) y límite urbano. */
 const VELOCIDAD_LIBRE = 35;
@@ -40,103 +42,133 @@ const VELOCIDAD_MAXIMA = 50;
 const PARADA_MIN = 5;
 const PARADA_MAX = 12;
 
-// --- Red vial y líneas ------------------------------------------------------
-const red = construirRedLoja();
-const tramoPorPar = new Map(red.tramos.map((t) => [t.a * 10000 + t.b, t]));
-/** Construye la ListaDoble de un recorrido marcando sus paradas. */
-function construirRuta(nodos, paradas) {
-  const ruta = new ListaDoble();
-  const esParada = new Set(paradas);
-  for (const n of nodos) ruta.agregarAlFinal(n).esParada = esParada.has(n);
-  return ruta;
+// --- Rutas reales -----------------------------------------------------------
+/**
+ * Prepara un trayecto: calcula la distancia acumulada de cada vértice y a qué
+ * distancia (m) del inicio queda cada parada. La última parada es siempre el
+ * final del trayecto (terminal).
+ */
+function prepararTrayecto(t) {
+  const v = t.vertices;
+  if (v.length < 2) throw new Error(`El trayecto ${t.id} no tiene vértices suficientes`);
+
+  const acum = new Float64Array(v.length);
+  for (let k = 1; k < v.length; k++) {
+    acum[k] = acum[k - 1] + distanciaMetros(v[k - 1].lat, v[k - 1].lon, v[k].lat, v[k].lon);
+  }
+  const largo = acum[v.length - 1];
+
+  // Cada parada se ubica en el vértice más cercano del trazado.
+  const crudas = t.paradas.map((p) => {
+    let mejor = 0;
+    let mejorDist = Infinity;
+    for (let k = 0; k < v.length; k++) {
+      const d = distanciaMetros(p.lat, p.lon, v[k].lat, v[k].lon);
+      if (d < mejorDist) { mejorDist = d; mejor = k; }
+    }
+    return acum[mejor];
+  });
+  crudas.sort((a, b) => a - b);
+  const paradasM = crudas.filter((m, k) => k === 0 || m > crudas[k - 1] + 1);
+  if (paradasM.length === 0 || paradasM[paradasM.length - 1] < largo - 1) paradasM.push(largo);
+
+  return { id: t.id, vertices: v, acum, largo, paradasM };
 }
-const rutas = red.lineas.map((l) => construirRuta(l.nodos, l.paradas));
+
+/** Líneas con sus dos trayectos: [0] = ida, [1] = retorno. */
+const LINEAS = LISTA_RUTAS_SITU.map((l) => ({
+  id: l.id,
+  trayectos: [prepararTrayecto(l.trayectos.ida), prepararTrayecto(l.trayectos.retorno)],
+}));
+for (const l of LINEAS) {
+  console.log(
+    `Línea ${l.id}: ` +
+      l.trayectos.map((t) => `${t.id} ${Math.round(t.largo)} m, ${t.paradasM.length} paradas`).join(' | '),
+  );
+}
 
 // --- Estado de cada unidad en arreglos tipados -------------------------------
 const lat = new Float64Array(UNIDADES);
 const lng = new Float64Array(UNIDADES);
 const velocidad = new Float64Array(UNIDADES);
-const avanceM = new Float64Array(UNIDADES);       // metros recorridos en el tramo actual
-const esperaS = new Float64Array(UNIDADES);       // segundos restantes de parada
-const sentido = new Int8Array(UNIDADES);
-const origen = new Array(UNIDADES);               // nodo de la ruta desde el que salió
+const posM = new Float64Array(UNIDADES);        // metros recorridos en el trayecto actual
+const esperaS = new Float64Array(UNIDADES);     // segundos restantes de parada
+const lineaIdx = new Uint8Array(UNIDADES);      // posición de su línea en LINEAS
+const sentido = new Uint8Array(UNIDADES);       // 0 = ida, 1 = retorno
+const proxParada = new Uint16Array(UNIDADES);   // índice de la siguiente parada
+const rutaId = new Array(UNIDADES);             // 'L2', 'L7' o 'L10'
 
-/** Tramo que recorre la unidad i en este momento. */
-function tramoActual(i) {
-  const destino = ListaDoble.avanzar(origen[i], sentido[i]);
-  return tramoPorPar.get(origen[i].nodoId * 10000 + destino.nodoId);
+/** Trayecto que recorre la unidad i en este momento. */
+function trayectoDe(i) {
+  return LINEAS[lineaIdx[i]].trayectos[sentido[i]];
 }
 
-/** Interpola la posición de la unidad i sobre su tramo. */
-function ubicar(i) {
-  const a = red.nodos[origen[i].nodoId];
-  const b = red.nodos[ListaDoble.avanzar(origen[i], sentido[i]).nodoId];
-  const f = Math.min(avanceM[i] / (tramoActual(i).km * 1000), 1);
-  lat[i] = a.lat + (b.lat - a.lat) * f;
-  lng[i] = a.lng + (b.lng - a.lng) * f;
-}
-
-// Posición inicial aleatoria sobre la línea asignada.
-for (let i = 0; i < UNIDADES; i++) {
-  const ruta = rutas[lineaDeUnidad(i + 1, rutas.length)];
-  origen[i] = ruta.obtener(Math.floor(Math.random() * (ruta.tamano - 1)));
-  sentido[i] = 1;
-  if (Math.random() < 0.5 && origen[i].siguiente !== null) {
-    origen[i] = origen[i].siguiente;
-    sentido[i] = -1;
+/** Índice del último vértice cuya distancia acumulada es <= m. */
+function segmentoEn(acum, m) {
+  let lo = 0;
+  let hi = acum.length - 2;
+  while (lo < hi) {
+    const mid = (lo + hi + 1) >> 1;
+    if (acum[mid] <= m) lo = mid; else hi = mid - 1;
   }
-  avanceM[i] = Math.random() * tramoActual(i).km * 1000;
+  return lo;
+}
+
+/** Índice de la primera parada que queda por delante de la distancia m. */
+function primeraParadaDespues(t, m) {
+  const k = t.paradasM.findIndex((p) => p > m + 1);
+  return k === -1 ? t.paradasM.length - 1 : k;
+}
+
+/** Interpola la posición de la unidad i sobre el trazado de su trayecto. */
+function ubicar(i) {
+  const t = trayectoDe(i);
+  const k = segmentoEn(t.acum, posM[i]);
+  const largoSegmento = t.acum[k + 1] - t.acum[k];
+  const f = largoSegmento > 0 ? Math.min((posM[i] - t.acum[k]) / largoSegmento, 1) : 0;
+  const a = t.vertices[k];
+  const b = t.vertices[k + 1];
+  lat[i] = a.lat + (b.lat - a.lat) * f;
+  lng[i] = a.lon + (b.lon - a.lon) * f;
+}
+
+// Posición inicial aleatoria sobre la ruta asignada.
+for (let i = 0; i < UNIDADES; i++) {
+  lineaIdx[i] = i % LINEAS.length;
+  rutaId[i] = LINEAS[lineaIdx[i]].id;
+  sentido[i] = Math.random() < 0.5 ? 0 : 1;
+  const t = trayectoDe(i);
+  posM[i] = Math.random() * t.largo;
+  proxParada[i] = primeraParadaDespues(t, posM[i]);
   ubicar(i);
 }
 
-/** Mueve la unidad i durante dt segundos. */
+/** Mueve la unidad i durante dt segundos: avanza hasta su siguiente parada. */
 function mover(i, dt) {
   if (esperaS[i] > 0) {
     esperaS[i] -= dt;
     velocidad[i] = 0;
     return;
   }
+  const t = trayectoDe(i);
   const ruido = 0.85 + Math.random() * 0.3;
-  velocidad[i] = Math.min(VELOCIDAD_MAXIMA, VELOCIDAD_LIBRE * tramoActual(i).congestion * ruido);
-  avanceM[i] += (velocidad[i] / 3.6) * dt;
+  velocidad[i] = Math.min(VELOCIDAD_MAXIMA, VELOCIDAD_LIBRE * ruido);
+  posM[i] += (velocidad[i] / 3.6) * dt;
 
-  const largo = tramoActual(i).km * 1000;
-  if (avanceM[i] >= largo) {
-    // Llegó al siguiente nodo: el excedente se descarta para que pase cerca del nodo.
-    origen[i] = ListaDoble.avanzar(origen[i], sentido[i]);
-    avanceM[i] = 0;
-    if (ListaDoble.avanzar(origen[i], sentido[i]) === null) sentido[i] = -sentido[i];
-    if (origen[i].esParada) esperaS[i] = PARADA_MIN + Math.random() * (PARADA_MAX - PARADA_MIN);
+  const destinoM = t.paradasM[proxParada[i]];
+  if (posM[i] >= destinoM) {
+    posM[i] = destinoM; // se detiene exactamente en la parada
+    esperaS[i] = PARADA_MIN + Math.random() * (PARADA_MAX - PARADA_MIN);
+    if (proxParada[i] >= t.paradasM.length - 1) {
+      // Terminal: continúa por el otro trayecto de la línea (ida <-> retorno).
+      sentido[i] = 1 - sentido[i];
+      posM[i] = 0;
+      proxParada[i] = primeraParadaDespues(trayectoDe(i), 0);
+    } else {
+      proxParada[i]++;
+    }
   }
   ubicar(i);
-}
-
-/**
- * Aplica un nuevo recorrido a una línea. Cada unidad de la línea se ubica en
- * el nodo más cercano del nuevo recorrido y continúa desde ahí.
- */
-function cambiarRuta({ lineaId, nodos, paradas }) {
-  if (rutas[lineaId].aArreglo().join() === nodos.join()) return;
-  const ruta = construirRuta(nodos, paradas);
-  rutas[lineaId] = ruta;
-  let reubicadas = 0;
-  for (let i = 0; i < UNIDADES; i++) {
-    if (lineaDeUnidad(i + 1, rutas.length) !== lineaId) continue;
-    let mejor = ruta.cabeza;
-    let mejorDist = Infinity;
-    for (let n = ruta.cabeza; n !== null; n = n.siguiente) {
-      const p = red.nodos[n.nodoId];
-      const d = distanciaMetros(lat[i], lng[i], p.lat, p.lng);
-      if (d < mejorDist) { mejorDist = d; mejor = n; }
-    }
-    origen[i] = mejor;
-    sentido[i] = mejor.siguiente !== null ? 1 : -1;
-    avanceM[i] = 0;
-    esperaS[i] = 0;
-    ubicar(i);
-    reubicadas++;
-  }
-  console.log(`Línea ${red.lineas[lineaId].nombre}: nuevo recorrido de ${nodos.length} nodos, ${reubicadas} unidades reubicadas`);
 }
 
 /** Trama defectuosa de uno de cuatro tipos, para probar la validación. */
@@ -162,6 +194,14 @@ socket.once('connect', () => {
     const ahora = Date.now();
     for (let i = 0; i < UNIDADES; i++) {
       mover(i, periodoMs / 1000);
+      if (DEPURAR > 0 && i === 0) {
+        console.log(
+          `[unidad 1] ${rutaId[i]} ${sentido[i] === 0 ? 'ida' : 'retorno'} · ` +
+            `lat=${lat[i].toFixed(5)} lng=${lng[i].toFixed(5)} · ${velocidad[i].toFixed(1)} km/h · ` +
+            `avance ${Math.round(posM[i])}/${Math.round(trayectoDe(i).largo)} m · ` +
+            `espera ${Math.max(0, esperaS[i]).toFixed(0)} s`,
+        );
+      }
       if (PROPORCION_INVALIDAS > 0 && Math.random() < PROPORCION_INVALIDAS) {
         socket.emit('telemetria', tramaInvalida(i));
         invalidas++;
@@ -189,5 +229,10 @@ socket.once('connect', () => {
   }
 });
 
-socket.on('rutas', cambiarRuta);
-socket.on('connect_error', (err) => console.error(`Sin conexión con ${URL}: ${err.message}`));
+// Con rutas reales fijas ya no se aplican los recorridos propuestos por el servidor.
+let avisoRutasMostrado = false;
+socket.on('rutas', () => {
+  if (avisoRutasMostrado) return;
+  avisoRutasMostrado = true;
+  console.warn('Aviso: el simulador usa rutas reales fijas y ignora el evento "rutas".');
+});
