@@ -19,6 +19,7 @@
 import { io } from 'socket.io-client';
 import { LISTA_RUTAS_SITU } from '../shared/rutasSitu.js';
 import { distanciaMetros } from '../shared/geo.js';
+import { zonaEn } from '../shared/zonasCongestion.js';
 
 /** Lee `--nombre valor` de la línea de comandos. */
 function argumento(nombre, porDefecto) {
@@ -34,6 +35,7 @@ const DURACION_S = argumento('duracion', 0);
 const PROPORCION_INVALIDAS = argumento('invalidas', 0);
 const URL = argumento('url', 'http://localhost:3000');
 const DEPURAR = argumento('depurar', 0);
+const HORA = argumento('hora', -1); // -1 = hora real; 0-23.99 fuerza una hora (para pruebas)
 
 /** Velocidad de un bus en flujo libre (km/h) y límite urbano. */
 const VELOCIDAD_LIBRE = 35;
@@ -96,7 +98,8 @@ const esperaS = new Float64Array(UNIDADES);     // segundos restantes de parada
 const lineaIdx = new Uint8Array(UNIDADES);      // posición de su línea en LINEAS
 const sentido = new Uint8Array(UNIDADES);       // 0 = ida, 1 = retorno
 const proxParada = new Uint16Array(UNIDADES);   // índice de la siguiente parada
-const rutaId = new Array(UNIDADES);             // 'L2', 'L7' o 'L10'
+const rutaId = new Array(UNIDADES);     
+const zonaNombre = new Array(UNIDADES).fill(null); // zona de congestión actual, o null        // 'L2', 'L7' o 'L10'
 
 /** Trayecto que recorre la unidad i en este momento. */
 function trayectoDe(i) {
@@ -144,7 +147,10 @@ for (let i = 0; i < UNIDADES; i++) {
 }
 
 /** Mueve la unidad i durante dt segundos: avanza hasta su siguiente parada. */
-function mover(i, dt) {
+function mover(i, dt, ahora) {
+  const zona = zonaEn(lat[i], lng[i], HORA >= 0 ? HORA : ahora);
+  zonaNombre[i] = zona ? zona.nombre : null;
+
   if (esperaS[i] > 0) {
     esperaS[i] -= dt;
     velocidad[i] = 0;
@@ -152,7 +158,8 @@ function mover(i, dt) {
   }
   const t = trayectoDe(i);
   const ruido = 0.85 + Math.random() * 0.3;
-  velocidad[i] = Math.min(VELOCIDAD_MAXIMA, VELOCIDAD_LIBRE * ruido);
+  const factor = zona ? zona.factorVelocidad : 1;
+  velocidad[i] = Math.min(VELOCIDAD_MAXIMA, VELOCIDAD_LIBRE * ruido * factor);
   posM[i] += (velocidad[i] / 3.6) * dt;
 
   const destinoM = t.paradasM[proxParada[i]];
@@ -193,13 +200,14 @@ socket.once('connect', () => {
   const temporizador = setInterval(() => {
     const ahora = Date.now();
     for (let i = 0; i < UNIDADES; i++) {
-      mover(i, periodoMs / 1000);
+      mover(i, periodoMs / 1000, ahora);
       if (DEPURAR > 0 && i === 0) {
         console.log(
           `[unidad 1] ${rutaId[i]} ${sentido[i] === 0 ? 'ida' : 'retorno'} · ` +
             `lat=${lat[i].toFixed(5)} lng=${lng[i].toFixed(5)} · ${velocidad[i].toFixed(1)} km/h · ` +
             `avance ${Math.round(posM[i])}/${Math.round(trayectoDe(i).largo)} m · ` +
-            `espera ${Math.max(0, esperaS[i]).toFixed(0)} s`,
+            `espera ${Math.max(0, esperaS[i]).toFixed(0)} s`+
+            (zonaNombre[i] ? ` · zona: ${zonaNombre[i]}` : ''),
         );
       }
       if (PROPORCION_INVALIDAS > 0 && Math.random() < PROPORCION_INVALIDAS) {
@@ -208,14 +216,16 @@ socket.once('connect', () => {
         continue;
       }
       socket.emit('telemetria', {
-        unidadId: i + 1,
-        lat: lat[i],
-        lng: lng[i],
-        velocidad: Number(velocidad[i].toFixed(1)),
-        ts: ahora,
-      });
+      unidadId: i + 1,
+      lat: lat[i],
+      lng: lng[i],
+      velocidad: Number(velocidad[i].toFixed(1)),
+      zona: zonaNombre[i],
+      ts: ahora,
+});
       validas++;
     }
+    
   }, periodoMs);
 
   if (DURACION_S > 0) {
