@@ -158,10 +158,6 @@ Leaflet y React Leaflet.
 - **main.jsx:** importa la hoja de estilos de Leaflet.
 - **estilos.css:** establece las dimensiones y presentación del mapa.
 
-El mapa geográfico complementa el componente MapaFlota.jsx,
-que conserva la representación esquemática de la red vial
-y las unidades de transporte.
-
 Se requiere conexión a Internet para cargar las imágenes
 cartográficas de OpenStreetMap.
 
