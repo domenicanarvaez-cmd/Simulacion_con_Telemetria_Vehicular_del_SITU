@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { quickSort } from '../src/ordenamiento/QuickSort.js';
+import { quickSort } from '../src/ordenamiento/quickSort.js';
 
 const asc = (a, b) => a - b;
 

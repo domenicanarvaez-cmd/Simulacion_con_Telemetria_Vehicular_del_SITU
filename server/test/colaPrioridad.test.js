@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { ColaPrioridad } from '../src/heap/ColaPrioridad.js';
-import { BufferCircular } from '../src/BufferCircular.js';
+import { ColaPrioridad } from '../src/heap/colaPrioridad.js';
+import { BufferCircular } from '../src/bufferCircular.js';
 
 test('CP-HEAP-01 (borde): cola vacía devuelve undefined y extraerTopK devuelve []', () => {
     const cola = new ColaPrioridad();

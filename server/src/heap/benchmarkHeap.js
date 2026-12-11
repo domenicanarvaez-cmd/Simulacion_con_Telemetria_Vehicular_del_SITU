@@ -9,8 +9,8 @@ import { performance } from 'node:perf_hooks';
 import { writeFileSync } from 'node:fs';
 import { dirname, resolve, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { ColaPrioridad, comparadorUrgenciaSITU } from './ColaPrioridad.js';
-import { mergeSort } from '../ordenamiento/MergeSort.js';
+import { ColaPrioridad, comparadorUrgenciaSITU } from './colaPrioridad.js';
+import { mergeSort } from '../ordenamiento/mergeSort.js';
 import { crearGenerador } from '../ordenamiento/generador.js';
 
 const VOLUMENES = [1000, 50000, 500000];

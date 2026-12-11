@@ -1,10 +1,14 @@
 /**
- * Lista doblemente enlazada.
+ * Lista doblemente enlazada (`ListaDoble`).
  *
- * Representa el recorrido de una línea del SITU como una secuencia de nodos
- * (intersecciones o paradas). Cada nodo conoce al siguiente y al anterior,
- * de modo que una unidad puede avanzar en el sentido de ida o retroceder en
- * el sentido de vuelta en O(1).
+ * Cuándo usar cada estructura de ruta:
+ * - Usar `ListaDoble` para **rutas lineales (ida y vuelta)** con terminales
+ *   definidos (origen y destino distintos): al llegar a la `cola` (`siguiente === null`)
+ *   o a la `cabeza` (`anterior === null`), la unidad invierte su sentido de marcha
+ *   (`1` ↔ `-1`) y recorre los tramos en sentido opuesto en O(1).
+ * - Usar `ListaCircular` (`shared/listaCircular.js`) para **rutas circulares**
+ *   (circuitos cerrados donde el último nodo conecta directamente con el primero):
+ *   la unidad avanza continuamente sin invertir sentido ni detenerse en un terminal.
  */
 
 /** Nodo de la lista. Guarda el id del nodo del grafo y los tramos que lo unen con sus vecinos. */

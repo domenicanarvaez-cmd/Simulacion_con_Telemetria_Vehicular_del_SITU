@@ -2,7 +2,7 @@
 // Se ejecutan con:  npm test   (desde la carpeta server/)
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { Heap } from '../src/heap/Heap.js';
+import { Heap } from '../src/heap/heap.js';
 
 /**
  * Función de ayuda: revisa que el arreglo interno cumpla la

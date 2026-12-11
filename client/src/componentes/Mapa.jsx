@@ -8,8 +8,12 @@ import {
   Tooltip,
   useMap
 } from 'react-leaflet';
+import { unirRecorrido } from './unirRecorrido.js';
 
 const CENTRO_LOJA = [-3.99, -79.20];
+
+// Color de las cabinas de transporte, distinto del de las líneas.
+const COLOR_CABINA = '#F9A825';
 
 // Colores diferenciados por línea de transporte.
 const PALETA = [
@@ -183,7 +187,7 @@ export default function Mapa() {
         hasta: p.to || '',
         color: colorPorLinea.get(ref),
         fixme: Boolean(p.fixme),
-        caminos: convertirGeometria(feature.geometry)
+        caminos: unirRecorrido(convertirGeometria(feature.geometry))
       };
     });
 
@@ -218,7 +222,9 @@ export default function Mapa() {
         ).values()
       ];
 
-      if (asociadas.length === 0) return [];
+      const cabina = p.shelter === 'yes';
+
+      if (asociadas.length === 0 && !cabina) return [];
 
       const [lng, lat] = feature.geometry.coordinates;
 
@@ -242,9 +248,12 @@ export default function Mapa() {
         nombre: nombreRegistrado || 'Parada de bus',
         tieneNombre: Boolean(nombreRegistrado),
         rutas: etiquetasRutas,
-        color: referencias.length === 1
-          ? colorPorLinea.get(referencias[0])
-          : '#263238'
+        cabina,
+        color: cabina
+          ? COLOR_CABINA
+          : referencias.length === 1
+            ? colorPorLinea.get(referencias[0])
+            : '#263238'
       }];
     });
 
@@ -290,18 +299,23 @@ export default function Mapa() {
         ...new Set(asociadas.map(ruta => ruta.nombre))
       ];
 
+      const cabina = p.shelter === 'yes';
+
       return [{
         id: p['@id'] || feature.id,
         nombre: p.name || 'Plataforma de bus',
         posiciones,
         rutas: etiquetasRutas,
-        color: referencias.length === 1
-          ? colorPorLinea.get(referencias[0])
-          : '#263238'
+        cabina,
+        color: cabina
+          ? COLOR_CABINA
+          : referencias.length === 1
+            ? colorPorLinea.get(referencias[0])
+            : '#263238'
       }];
     });
 
-    const leyenda = [...grupos.values()].map(grupo => {
+    const leyendaRutas = [...grupos.values()].map(grupo => {
       const direcciones = grupo.nombres
         .map(nombre => nombre.replace(/^\s*L\s*\d+\s*/i, ''))
         .filter(Boolean);
@@ -311,9 +325,23 @@ export default function Mapa() {
         color: colorPorLinea.get(grupo.ref),
         nombre: direcciones.length > 0
           ? `${grupo.ref} · ${[...new Set(direcciones)].join(' / ')}`
-          : grupo.ref
+          : grupo.ref,
+        muestra: 'linea'
       };
     });
+
+    const hayCabinas = plataformas.some(plataforma => plataforma.cabina)
+      || paradas.some(parada => parada.cabina);
+    const leyendaCabinas = hayCabinas
+      ? [{
+          ref: 'cabinas-transporte',
+          color: COLOR_CABINA,
+          nombre: 'Cabinas de Transporte',
+          muestra: 'area'
+        }]
+      : [];
+
+    const leyenda = [...leyendaRutas, ...leyendaCabinas];
 
     const posiciones = rutas.flatMap(ruta =>
       ruta.caminos.flat()
@@ -384,6 +412,9 @@ export default function Mapa() {
                     {ruta.fixme && (
                       <div>Recorrido pendiente de revisión en OSM</div>
                     )}
+                    {ruta.caminos.length > 1 && (
+                      <div>Tramos separados en OpenStreetMap</div>
+                    )}
                   </Tooltip>
                 </Polyline>
               ))}
@@ -402,7 +433,7 @@ export default function Mapa() {
                 >
                   <Tooltip sticky>
                     <strong>{plataforma.nombre}</strong>
-                    <div>Plataforma de transporte</div>
+                    <div>{plataforma.cabina ? 'Cabina de transporte' : 'Plataforma de transporte'}</div>
                     <div>
                       Rutas: {plataforma.rutas.join(', ')}
                     </div>
@@ -429,9 +460,12 @@ export default function Mapa() {
                     className="tooltip-parada"
                   >
                     <strong>{parada.nombre}</strong>
-                    <div>
-                      Rutas: {parada.rutas.join(', ')}
-                    </div>
+                    {parada.cabina && <div>Cabina de transporte</div>}
+                    {parada.rutas.length > 0 && (
+                      <div>
+                        Rutas: {parada.rutas.join(', ')}
+                      </div>
+                    )}
                   </Tooltip>
                 </CircleMarker>
               ))}
@@ -441,12 +475,12 @@ export default function Mapa() {
       </div>
 
       {/* Leyenda de las líneas */}
-      <div className="leyenda-rutas" aria-label="Leyenda de rutas">
+      <div className="leyenda-rutas" aria-label="Leyenda del mapa">
         {datosMapa.leyenda.map(item => (
           <div className="leyenda-ruta" key={item.ref}>
             <span
-              className="leyenda-ruta-muestra"
-              style={{ backgroundColor: item.color }}
+              className={item.muestra === 'area' ? 'leyenda-cabina-muestra' : 'leyenda-ruta-muestra'}
+              style={{ backgroundColor: item.color, borderColor: item.color }}
             />
             <span>{item.nombre}</span>
           </div>
@@ -456,7 +490,7 @@ export default function Mapa() {
       {geojson && (
         <p className="nota-rutas">
           {datosMapa.rutas.length} recorridos registrados ·{' '}
-          {datosMapa.paradas.length} puntos asociados a las rutas ·{' '}
+          {datosMapa.paradas.length} puntos registrados ·{' '}
           {datosMapa.sinNombre} puntos sin nombre registrado.
           {datosMapa.incompletas > 0 &&
             ` ${datosMapa.incompletas} recorridos tienen observaciones pendientes en OpenStreetMap.`}

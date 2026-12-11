@@ -6,20 +6,92 @@
  *     detenido, combustible y CO₂ estimados.
  *  2. Buscar con Dijkstra el recorrido de menor tiempo entre los extremos
  *     de la línea y compararlo con el recorrido actual.
+ *  3. Comparar por tramo el tiempo sin tráfico (OSRM) con el tiempo real
+ *     (telemetría), marcar los tramos congestionados y ordenar los más
+ *     lentos (RUT-5).
  */
-import { MonticuloMin } from './MonticuloMin.js';
+import { MonticuloMin } from './monticuloMin.js';
+import { Heap } from '../heap/heap.js';
 import { litrosEstimados, kgCO2Estimados, sumar } from './emisiones.js';
+import { config } from '../config.js';
 
 export class EvaluadorRutas {
   /**
-   * @param {import('./Grafo.js').Grafo} grafo
-   * @param {import('./AcumuladorTramos.js').AcumuladorTramos} acumulador
+   * @param {import('./grafo.js').Grafo} grafo
+   * @param {import('./acumuladorTramos.js').AcumuladorTramos} acumulador
    * @param {{consumoLporKm:number, consumoRalentiLporH:number, factorKgCO2porL:number, velocidadReferenciaKmh:number}} factores
+   * @param {{umbralIndice:number, pasadasMinimas:number}} [congestion]
    */
-  constructor(grafo, acumulador, factores) {
+  constructor(grafo, acumulador, factores, congestion = config.congestion) {
     this.grafo = grafo;
     this.acumulador = acumulador;
     this.factores = factores;
+    this.congestion = congestion;
+  }
+
+  /**
+   * Tiempo esperado de un tramo sin tráfico, en segundos. Usa la duración de
+   * OSRM y, si el tramo no la tiene, la velocidad de referencia.
+   */
+  tiempoLibreTramo(idTramo) {
+    const tramo = this.grafo.tramos[idTramo];
+    if (tramo.duracionLibreS > 0) return tramo.duracionLibreS;
+    return (tramo.km / this.factores.velocidadReferenciaKmh) * 3600;
+  }
+
+  /**
+   * Compara el tiempo esperado con el real de un tramo. O(1).
+   * `indice` es tiempo real / tiempo sin tráfico: 1 = flujo libre, 2 = tarda el doble.
+   * Vale NaN mientras el tramo no tenga las pasadas mínimas.
+   */
+  evaluarTramo(idTramo) {
+    const { a, b, km } = this.grafo.tramos[idTramo];
+    const pasadas = this.acumulador.pasadas[idTramo];
+    const segundosLibre = this.tiempoLibreTramo(idTramo);
+    const segundosReal = this.acumulador.tiempoPromedio(idTramo);
+    const evaluable = pasadas >= this.congestion.pasadasMinimas;
+    const indice = evaluable ? segundosReal / segundosLibre : NaN;
+    return {
+      id: idTramo,
+      a,
+      b,
+      km,
+      pasadas,
+      segundosLibre,
+      segundosReal,
+      indice,
+      congestionado: evaluable && indice >= this.congestion.umbralIndice,
+    };
+  }
+
+  /** Evaluación de todos los tramos del grafo. O(E). */
+  evaluarTramos() {
+    return this.grafo.tramos.map((t) => this.evaluarTramo(t.id));
+  }
+
+  /**
+   * Los `k` tramos más lentos respecto a su tiempo sin tráfico, de mayor a
+   * menor índice. Solo considera tramos evaluables.
+   *
+   * Usa un Heap de mínimos de tamaño k: su raíz es el menos lento de los
+   * guardados y se reemplaza cuando aparece uno más lento. O(E log k).
+   * @param {number} k
+   */
+  tramosMasLentos(k) {
+    if (k <= 0) return [];
+    const heap = new Heap((x, y) => x.indice - y.indice);
+    for (const t of this.grafo.tramos) {
+      const tramo = this.evaluarTramo(t.id);
+      if (Number.isNaN(tramo.indice)) continue;
+      if (heap.tamano() < k) heap.insertar(tramo);
+      else if (tramo.indice > heap.verRaiz().indice) {
+        heap.extraer();
+        heap.insertar(tramo);
+      }
+    }
+    const ranking = [];
+    while (!heap.estaVacio()) ranking.push(heap.extraer());
+    return ranking.reverse();
   }
 
   /**
@@ -98,7 +170,7 @@ export class EvaluadorRutas {
   /**
    * Evalúa una línea en sentido de ida y la compara con la ruta más rápida
    * entre sus extremos.
-   * @param {{id:number, nombre:string, color:string, ruta:import('../../../shared/ListaDoble.js').ListaDoble}} linea
+   * @param {{id:number, nombre:string, color:string, ruta:import('../../../shared/listaDoble.js').ListaDoble}} linea
    */
   evaluarLinea(linea, nodosOriginales = null) {
     const tramosActuales = [];

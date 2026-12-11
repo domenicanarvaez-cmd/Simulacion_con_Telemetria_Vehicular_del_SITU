@@ -4,7 +4,7 @@
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { BufferCircular } from '../src/BufferCircular.js';
+import { BufferCircular } from '../src/bufferCircular.js';
 
 /** Trama de prueba identificable por n. */
 function trama(n) {

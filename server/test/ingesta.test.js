@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { crearProcesador, crearConsumidor } from '../src/ingesta.js';
-import { BufferCircular } from '../src/BufferCircular.js';
+import { BufferCircular } from '../src/bufferCircular.js';
 import { esTramaValida } from '../src/validacion.js';
 
 /** Doble de Metricas que solo cuenta las llamadas. */

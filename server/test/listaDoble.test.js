@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { ListaDoble } from '../../shared/ListaDoble.js';
+import { ListaDoble } from '../../shared/listaDoble.js';
 
 test('agregarAlFinal enlaza los nodos en ambos sentidos', () => {
   const l = new ListaDoble();

@@ -29,19 +29,13 @@ header p { margin: 4px 0 0; color: var(--suave); font-size: 0.9rem; }
 .tarjeta-valor { font-size: 1.5rem; }
 .tarjeta-unidad { font-size: 0.75rem; color: var(--suave); }
 
-.cuerpo { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: 16px; }
-.columna { display: grid; gap: 16px; }
+.cuerpo { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
 @media (max-width: 900px) { .cuerpo { grid-template-columns: 1fr; } }
 
 .panel { background: var(--panel); border: 1px solid var(--borde); border-radius: 10px; padding: 14px 16px; min-width: 0; }
 .panel h2 { margin: 0 0 10px; font-size: 1rem; }
 .grafico { height: 210px; }
 .vacio { color: var(--suave); }
-
-.mapa svg { width: 100%; height: auto; display: block; }
-.leyenda { display: flex; flex-wrap: wrap; gap: 14px; font-size: 0.78rem; color: var(--suave); margin-top: 8px; }
-.leyenda i { display: inline-block; width: 18px; height: 5px; border-radius: 3px; vertical-align: middle; margin-right: 4px; }
-.leyenda i.discontinua { background: repeating-linear-gradient(90deg, #111 0 6px, transparent 6px 10px); }
 
 .tabla-contenedor { overflow-x: auto; }
 table { width: 100%; border-collapse: collapse; font-size: 0.85rem; }
@@ -80,8 +74,6 @@ tr.fila-original td { color: #5a616b; font-style: italic; background: #f7f8fa; }
 .historial li.deshecho { color: #8a9099; text-decoration: line-through; }
 .historial em { font-style: normal; color: #5a616b; }
 .aviso { color: #a2531a; font-size: 14px; margin: 8px 0 0; }
-.leyenda i.punteada { background: repeating-linear-gradient(90deg, #7a808a 0 2px, transparent 2px 5px); }
-
 /* Mapa geográfico real de Loja con OpenStreetMap */
 .panel-mapa-real {
   width: 100%;
@@ -133,6 +125,16 @@ tr.fila-original td { color: #5a616b; font-style: italic; background: #f7f8fa; }
   width: 23px;
   height: 5px;
   border-radius: 5px;
+  flex-shrink: 0;
+}
+
+.leyenda-cabina-muestra {
+  display: inline-block;
+  width: 12px;
+  height: 12px;
+  border: 2px solid;
+  border-radius: 2px;
+  box-sizing: border-box;
   flex-shrink: 0;
 }
 

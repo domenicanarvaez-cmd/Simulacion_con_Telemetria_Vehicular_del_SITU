@@ -1,5 +1,5 @@
 import { writeFileSync } from 'node:fs';
-import { mergeSort } from '../ordenamiento/MergeSort.js';
+import { mergeSort } from '../ordenamiento/mergeSort.js';
 
 // Criterio de orden y clave del índice: unidadId.
 export const porUnidadId = (a, b) => a.unidadId - b.unidadId;

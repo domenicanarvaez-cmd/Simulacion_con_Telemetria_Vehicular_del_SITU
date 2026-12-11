@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { MonticuloMin } from '../src/rutas/MonticuloMin.js';
+import { MonticuloMin } from '../src/rutas/monticuloMin.js';
 
 test('extraerMin entrega los elementos en orden de costo', () => {
   const m = new MonticuloMin();
