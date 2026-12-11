@@ -9,7 +9,8 @@
  *
  * Uso:
  *   node index.js [--unidades 234] [--hz 1] [--duracion 0] [--invalidas 0] [--url http://localhost:3000] [--depurar 0]
- *
+ *    *   node index.js [--unidades 234] [--hz 1] [--duracion 0] [--invalidas 0] [--url http://localhost:3000] [--depurar 0] [--hora -1] [--semaforo 0.01]
+ * 
  * Ejemplos:
  *   node index.js                                     carga realista (234 tramas/s)
  *   node index.js --unidades 100 --hz 10              carga de estrés del SRS (1 000 tramas/s)
@@ -43,6 +44,12 @@ const VELOCIDAD_MAXIMA = 50;
 /** Duración de una detención en parada (s). */
 const PARADA_MIN = 5;
 const PARADA_MAX = 12;
+/** Detenciones aleatorias tipo semáforo dentro de zonas de congestión (SIM-4). */
+const SEMAFORO = {
+  probPorSegundo: argumento('semaforo', 0.01), // probabilidad de detenerse por cada segundo en zona
+  minS: 20, // detención mínima (s)
+  maxS: 60, // detención máxima (s)
+};
 
 // --- Rutas reales -----------------------------------------------------------
 /**
@@ -100,6 +107,9 @@ const sentido = new Uint8Array(UNIDADES);       // 0 = ida, 1 = retorno
 const proxParada = new Uint16Array(UNIDADES);   // índice de la siguiente parada
 const rutaId = new Array(UNIDADES);     
 const zonaNombre = new Array(UNIDADES).fill(null); // zona de congestión actual, o null        // 'L2', 'L7' o 'L10'
+const semaforoS = new Float64Array(UNIDADES);    // segundos que le quedan detenida en un semáforo
+const semaforoUsado = new Uint8Array(UNIDADES);  // 1 si ya se detuvo en esta zona
+const detenido = new Uint8Array(UNIDADES);       // 1 mientras está detenida
 
 /** Trayecto que recorre la unidad i en este momento. */
 function trayectoDe(i) {
@@ -150,12 +160,29 @@ for (let i = 0; i < UNIDADES; i++) {
 function mover(i, dt, ahora) {
   const zona = zonaEn(lat[i], lng[i], HORA >= 0 ? HORA : ahora);
   zonaNombre[i] = zona ? zona.nombre : null;
+  if (!zona) semaforoUsado[i] = 0;
 
+  if (semaforoS[i] > 0) {
+    semaforoS[i] -= dt;
+    velocidad[i] = 0;
+    detenido[i] = 1;
+    return;
+  }
   if (esperaS[i] > 0) {
     esperaS[i] -= dt;
     velocidad[i] = 0;
+    detenido[i] = 1;
     return;
   }
+  if (zona && !semaforoUsado[i] && Math.random() < SEMAFORO.probPorSegundo * dt) {
+    semaforoUsado[i] = 1;
+    semaforoS[i] = SEMAFORO.minS + Math.random() * (SEMAFORO.maxS - SEMAFORO.minS);
+    velocidad[i] = 0;
+    detenido[i] = 1;
+    return;
+  }
+  detenido[i] = 0;
+
   const t = trayectoDe(i);
   const ruido = 0.85 + Math.random() * 0.3;
   const factor = zona ? zona.factorVelocidad : 1;
@@ -221,11 +248,12 @@ socket.once('connect', () => {
       lng: lng[i],
       velocidad: Number(velocidad[i].toFixed(1)),
       zona: zonaNombre[i],
+      detenido: detenido[i] === 1,
       ts: ahora,
 });
       validas++;
     }
-    
+       
   }, periodoMs);
 
   if (DURACION_S > 0) {
