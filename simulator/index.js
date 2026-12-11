@@ -10,7 +10,7 @@
  * Uso:
  *   node index.js [--unidades 234] [--hz 1] [--duracion 0] [--invalidas 0] [--url http://localhost:3000] [--depurar 0]
  *    *   node index.js [--unidades 234] [--hz 1] [--duracion 0] [--invalidas 0] [--url http://localhost:3000] [--depurar 0] [--hora -1] [--semaforo 0.01]
- * 
+ *   node index.js [--unidades 234] [--hz 1] [--duracion 0] [--invalidas 0] [--url http://localhost:3000] [--depurar 0] [--hora -1] [--semaforo 0.01] [--paradamin 5] [--paradamax 12]
  * Ejemplos:
  *   node index.js                                     carga realista (234 tramas/s)
  *   node index.js --unidades 100 --hz 10              carga de estrés del SRS (1 000 tramas/s)
@@ -42,8 +42,8 @@ const HORA = argumento('hora', -1); // -1 = hora real; 0-23.99 fuerza una hora (
 const VELOCIDAD_LIBRE = 35;
 const VELOCIDAD_MAXIMA = 50;
 /** Duración de una detención en parada (s). */
-const PARADA_MIN = 5;
-const PARADA_MAX = 12;
+const PARADA_MIN = argumento('paradamin', 5);
+const PARADA_MAX = argumento('paradamax', 12);
 /** Detenciones aleatorias tipo semáforo dentro de zonas de congestión (SIM-4). */
 const SEMAFORO = {
   probPorSegundo: argumento('semaforo', 0.01), // probabilidad de detenerse por cada segundo en zona
