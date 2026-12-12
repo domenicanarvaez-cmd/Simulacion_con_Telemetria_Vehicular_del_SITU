@@ -92,6 +92,7 @@ Se pasan al ejecutarlo directamente: `node simulator/index.js --unidades 100 --h
 | `--paradamin` | 5 | Segundos mínimos de detención en cada parada |
 | `--paradamax` | 12 | Segundos máximos de detención en cada parada |
 | `--depurar` | 0 | Con 1, muestra en consola el avance de la unidad 1 |
+| `--circular` | 0 | Con 1 agrega el circuito de prueba circular C1 (las líneas reales son todas lineales) |
 
 ### Qué genera
 
