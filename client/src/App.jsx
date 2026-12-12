@@ -9,7 +9,7 @@ import PanelEscenarios from './componentes/PanelEscenarios.jsx';
 const MiB = (b) => b / 1048576;
 
 export default function App() {
-  const { conectado, red, metricas, historial, evaluacion, escenarios, errorEscenario, enviar } = useTelemetria();
+  const { conectado, red, metricas, historial, flota, evaluacion, escenarios, errorEscenario, enviar } = useTelemetria();
   const [seleccionada, setSeleccionada] = useState(null);
 
   return (
@@ -24,8 +24,8 @@ export default function App() {
 
       <Indicadores m={metricas} />
 
-      {/* Mapa geográfico real de Loja con OpenStreetMap */}
-      <Mapa />
+      {/* Mapa geográfico real de Loja con OpenStreetMap y unidades en tiempo real */}
+      <Mapa flota={flota} />
 
       <main className="cuerpo">
         <GraficoSerie

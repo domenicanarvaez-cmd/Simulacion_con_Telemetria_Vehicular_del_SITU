@@ -1,3 +1,11 @@
+/*
+Renderizado de unidades en tiempo real + controles de visualización
+Añade:
+- Normalización segura de flota
+- Marcadores diferecniados para buses activos (verde en movimiento, ambar para detenidos)
+- filtro rápido por linea y contador en vivo de unidades activas
+*/
+import { LISTA_RUTAS_SITU } from '../../../shared/rutasSitu.js';
 import { useEffect, useMemo, useState } from 'react';
 import {
   MapContainer,
@@ -11,11 +19,8 @@ import {
 import { unirRecorrido } from './unirRecorrido.js';
 
 const CENTRO_LOJA = [-3.99, -79.20];
-
-// Color de las cabinas de transporte, distinto del de las líneas.
 const COLOR_CABINA = '#F9A825';
 
-// Colores diferenciados por línea de transporte.
 const PALETA = [
   '#1565C0',
   '#D32F2F',
@@ -30,11 +35,15 @@ const PALETA = [
   '#283593'
 ];
 
+const COLOR_BUS_POR_RUTA = {
+  L2: '#D32F2F',
+  L7: '#1565C0',
+  L10: '#2E7D32'
+};
+
 function obtenerIdRelacion(feature) {
   const id = feature.properties?.['@id'];
-
   if (!id?.startsWith('relation/')) return null;
-
   return id.slice('relation/'.length);
 }
 
@@ -44,24 +53,18 @@ function normalizarRef(ref, id) {
     .toUpperCase();
 }
 
-// GeoJSON utiliza [longitud, latitud] y Leaflet utiliza [latitud, longitud].
 function convertirGeometria(geometry) {
   const convertirPunto = ([lng, lat]) => [lat, lng];
 
   if (geometry?.type === 'LineString') {
     return [geometry.coordinates.map(convertirPunto)];
   }
-
   if (geometry?.type === 'MultiLineString') {
-    return geometry.coordinates.map(segmento =>
-      segmento.map(convertirPunto)
-    );
+    return geometry.coordinates.map(segmento => segmento.map(convertirPunto));
   }
-
   return [];
 }
 
-// Ajusta el mapa para mostrar los recorridos completos.
 function AjustarVista({ posiciones }) {
   const mapa = useMap();
 
@@ -77,12 +80,13 @@ function AjustarVista({ posiciones }) {
   return null;
 }
 
-export default function Mapa() {
+export default function Mapa({ flota = null }) {
   const [geojson, setGeojson] = useState(null);
   const [cargando, setCargando] = useState(true);
   const [error, setError] = useState('');
+  const [mostrarBuses, setMostrarBuses] = useState(true);
+  const [filtroRuta, setFiltroRuta] = useState('TODAS');
 
-  // Cargar los datos geográficos desde la carpeta pública.
   useEffect(() => {
     const controlador = new AbortController();
 
@@ -93,7 +97,6 @@ export default function Mapa() {
         if (!response.ok) {
           throw new Error(`No se pudo cargar el GeoJSON: ${response.status}`);
         }
-
         return response.json();
       })
       .then(datos => {
@@ -114,25 +117,76 @@ export default function Mapa() {
     return () => controlador.abort();
   }, []);
 
-  // Procesar las rutas, colores y paradas.
+ // Indice de IDś de rutas para filtrar y asignar colores a buses
+ const RUTAS_POR_INDICE = LISTA_RUTAS_SITU.map(r => r.id.toUpperCase());
+const COLOR_BUS_POR_RUTA = Object.fromEntries(
+  LISTA_RUTAS_SITU.map(r => [r.id.toUpperCase(), r.color])
+);
+
+  // Extraer y filtrar unidades activas desde la instantánea de Socket.IO
+  const unidadesActivas = useMemo(() => {
+    if (!flota) return [];
+    const lista = Array.isArray(flota)
+      ? flota
+      : Array.isArray(flota.unidades)
+        ? flota.unidades
+        : Object.values(flota);
+
+    return lista
+      .map((u, idx) => {
+        // Caso 1: Formato tupla compacto del servidor [unidadId, lineaIdx, lat, lng, velocidad]
+        if (Array.isArray(u) && u.length >= 5) {
+          const [id, lineaIdx, lat, lng, velocidad] = u;
+          return {
+            id: id ?? idx + 1,
+            rutaId: RUTAS_POR_INDICE[lineaIdx] || `L${lineaIdx}`,
+            trayectoId: '',
+            lat: Number(lat),
+            lng: Number(lng),
+            velocidad: Number(velocidad ?? 0),
+            detenido: Number(velocidad ?? 0) < 1,
+            zona: null
+          };
+        }
+
+        // Caso 2: Formato objeto { unidadId, rutaId, lat, lng, velocidad, ... }
+        if (u && typeof u === 'object') {
+          const ruta = String(u.rutaId || u.linea || '').toUpperCase();
+          return {
+            id: u.unidadId ?? u.id ?? idx + 1,
+            rutaId: ruta,
+            trayectoId: u.trayectoId || '',
+            lat: Number(u.lat),
+            lng: Number(u.lng),
+            velocidad: Number(u.velocidad ?? 0),
+            detenido: Boolean(u.detenido || Number(u.velocidad ?? 0) < 1),
+            zona: u.zona || null
+          };
+        }
+
+        return null;
+      })
+      .filter(u => u && Number.isFinite(u.lat) && Number.isFinite(u.lng))
+      .filter(u => filtroRuta === 'TODAS' || u.rutaId === filtroRuta);
+  }, [flota, filtroRuta]);
+
+  // Procesar las rutas estáticas, colores y paradas
   const datosMapa = useMemo(() => {
     const vacio = {
-     rutas: [],
-     paradas: [],
-     plataformas: [],
-     leyenda: [],
-     posiciones: [],
-     sinNombre: 0,
-     incompletas: 0
-     };
+      rutas: [],
+      paradas: [],
+      plataformas: [],
+      leyenda: [],
+      posiciones: [],
+      sinNombre: 0,
+      incompletas: 0
+    };
     if (!geojson?.features) return vacio;
 
     const elementos = geojson.features;
 
-    // Importante: se aceptan únicamente relaciones, no vías individuales.
     const rutasOriginales = elementos.filter(feature => {
       const p = feature.properties || {};
-
       return (
         obtenerIdRelacion(feature) !== null &&
         p.type === 'route' &&
@@ -141,7 +195,6 @@ export default function Mapa() {
       );
     });
 
-    // Agrupar relaciones de ida y retorno por referencia de línea.
     const grupos = new Map();
 
     for (const feature of rutasOriginales) {
@@ -150,28 +203,17 @@ export default function Mapa() {
       const ref = normalizarRef(p.ref, id);
 
       if (!grupos.has(ref)) {
-        grupos.set(ref, {
-          ref,
-          nombres: [],
-          rutas: []
-        });
+        grupos.set(ref, { ref, nombres: [], rutas: [] });
       }
-
       const grupo = grupos.get(ref);
-
       grupo.rutas.push(feature);
-
       if (p.name && !grupo.nombres.includes(p.name)) {
         grupo.nombres.push(p.name);
       }
     }
 
-    // Asignar un color estable a cada línea.
     const colorPorLinea = new Map(
-      [...grupos.keys()].map((ref, i) => [
-        ref,
-        PALETA[i % PALETA.length]
-      ])
+      [...grupos.keys()].map((ref, i) => [ref, PALETA[i % PALETA.length]])
     );
 
     const rutas = rutasOriginales.map(feature => {
@@ -191,15 +233,10 @@ export default function Mapa() {
       };
     });
 
-    // Índice para vincular los puntos con sus relaciones de transporte.
-    const rutasPorId = new Map(
-      rutas.map(ruta => [ruta.id, ruta])
-    );
+    const rutasPorId = new Map(rutas.map(ruta => [ruta.id, ruta]));
 
-    // Extraer paradas y plataformas que tengan geometría puntual.
     const paradas = elementos.flatMap(feature => {
       const p = feature.properties || {};
-
       if (
         feature.geometry?.type !== 'Point' ||
         !['stop_position', 'platform'].includes(p.public_transport)
@@ -207,40 +244,25 @@ export default function Mapa() {
         return [];
       }
 
-      const relaciones = Array.isArray(p['@relations'])
-        ? p['@relations']
-        : [];
-
+      const relaciones = Array.isArray(p['@relations']) ? p['@relations'] : [];
       const asociadas = [
         ...new Map(
           relaciones
-            .map(relacion =>
-              rutasPorId.get(String(relacion.rel))
-            )
+            .map(relacion => rutasPorId.get(String(relacion.rel)))
             .filter(Boolean)
             .map(ruta => [ruta.id, ruta])
         ).values()
       ];
 
       const cabina = p.shelter === 'yes';
-
       if (asociadas.length === 0 && !cabina) return [];
 
       const [lng, lat] = feature.geometry.coordinates;
-
-      if (!Number.isFinite(lat) || !Number.isFinite(lng)) {
-        return [];
-      }
+      if (!Number.isFinite(lat) || !Number.isFinite(lng)) return [];
 
       const nombreRegistrado = p.name || p['name:es'] || '';
-
-      const etiquetasRutas = [
-        ...new Set(asociadas.map(ruta => ruta.nombre))
-      ];
-
-      const referencias = [
-        ...new Set(asociadas.map(ruta => ruta.ref))
-      ];
+      const etiquetasRutas = [...new Set(asociadas.map(ruta => ruta.nombre))];
+      const referencias = [...new Set(asociadas.map(ruta => ruta.ref))];
 
       return [{
         id: p['@id'] || `${lat}-${lng}`,
@@ -257,27 +279,17 @@ export default function Mapa() {
       }];
     });
 
-      // Extraer plataformas de transporte con geometría de polígono.
     const plataformas = elementos.flatMap(feature => {
       const p = feature.properties || {};
-
-      if (
-        p.public_transport !== 'platform' ||
-        feature.geometry?.type !== 'Polygon'
-      ) {
+      if (p.public_transport !== 'platform' || feature.geometry?.type !== 'Polygon') {
         return [];
       }
 
-      const relaciones = Array.isArray(p['@relations'])
-        ? p['@relations']
-        : [];
-
+      const relaciones = Array.isArray(p['@relations']) ? p['@relations'] : [];
       const asociadas = [
         ...new Map(
           relaciones
-            .map(relacion =>
-              rutasPorId.get(String(relacion.rel))
-            )
+            .map(relacion => rutasPorId.get(String(relacion.rel)))
             .filter(Boolean)
             .map(ruta => [ruta.id, ruta])
         ).values()
@@ -285,20 +297,11 @@ export default function Mapa() {
 
       if (asociadas.length === 0) return [];
 
-      // GeoJSON: [longitud, latitud].
-      // Leaflet: [latitud, longitud].
       const posiciones = feature.geometry.coordinates.map(anillo =>
         anillo.map(([lng, lat]) => [lat, lng])
       );
-
-      const referencias = [
-        ...new Set(asociadas.map(ruta => ruta.ref))
-      ];
-
-      const etiquetasRutas = [
-        ...new Set(asociadas.map(ruta => ruta.nombre))
-      ];
-
+      const referencias = [...new Set(asociadas.map(ruta => ruta.ref))];
+      const etiquetasRutas = [...new Set(asociadas.map(ruta => ruta.nombre))];
       const cabina = p.shelter === 'yes';
 
       return [{
@@ -330,8 +333,9 @@ export default function Mapa() {
       };
     });
 
-    const hayCabinas = plataformas.some(plataforma => plataforma.cabina)
-      || paradas.some(parada => parada.cabina);
+    const hayCabinas =
+      plataformas.some(plataforma => plataforma.cabina) ||
+      paradas.some(parada => parada.cabina);
     const leyendaCabinas = hayCabinas
       ? [{
           ref: 'cabinas-transporte',
@@ -342,10 +346,7 @@ export default function Mapa() {
       : [];
 
     const leyenda = [...leyendaRutas, ...leyendaCabinas];
-
-    const posiciones = rutas.flatMap(ruta =>
-      ruta.caminos.flat()
-    );
+    const posiciones = rutas.flatMap(ruta => ruta.caminos.flat());
 
     return {
       rutas,
@@ -358,26 +359,54 @@ export default function Mapa() {
     };
   }, [geojson]);
 
+  const rutasVisibles = useMemo(() => {
+    if (filtroRuta === 'TODAS') return datosMapa.rutas;
+    return datosMapa.rutas.filter(r => r.ref === filtroRuta);
+  }, [datosMapa.rutas, filtroRuta]);
+
   return (
     <section className="panel panel-mapa-real">
-      <h2>Mapa de Loja - Rutas del transporte SITU</h2>
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '8px', marginBottom: '8px' }}>
+        <h2 style={{ margin: 0 }}>Mapa de Loja - Rutas del transporte SITU</h2>
+
+        <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
+          <span style={{ fontSize: '0.88rem', fontWeight: 600 }}>
+            Unidades en vivo: {unidadesActivas.length}
+          </span>
+
+          <select
+            value={filtroRuta}
+            onChange={(e) => setFiltroRuta(e.target.value)}
+            aria-label="Filtrar línea"
+            style={{ padding: '4px 8px', borderRadius: '4px' }}
+          >
+           <option value="TODAS">Todas las líneas</option>
+            {LISTA_RUTAS_SITU.map(r => (
+              <option key={r.id} value={r.id}>{r.nombre}</option>
+              ))}
+          </select>
+
+          <label style={{ display: 'flex', alignItems: 'center', gap: '4px', fontSize: '0.88rem', cursor: 'pointer' }}>
+            <input
+              type="checkbox"
+              checked={mostrarBuses}
+              onChange={(e) => setMostrarBuses(e.target.checked)}
+            />
+            Mostrar buses
+          </label>
+        </div>
+      </div>
 
       {cargando && (
         <p className="estado-rutas">Cargando recorridos de OpenStreetMap...</p>
       )}
 
       {error && (
-        <p className="error-rutas">
-          Error al cargar las rutas: {error}
-        </p>
+        <p className="error-rutas">Error al cargar las rutas: {error}</p>
       )}
 
       <div className="mapa-openstreetmap">
-        <MapContainer
-          center={CENTRO_LOJA}
-          zoom={13}
-          scrollWheelZoom={true}
-        >
+        <MapContainer center={CENTRO_LOJA} zoom={13} scrollWheelZoom={true}>
           <TileLayer
             attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
             url="https://tile.openstreetmap.org/{z}/{x}/{y}.png"
@@ -387,8 +416,8 @@ export default function Mapa() {
             <>
               <AjustarVista posiciones={datosMapa.posiciones} />
 
-              {/* Recorridos de las relaciones de autobús */}
-              {datosMapa.rutas.map(ruta => (
+              {/* Recorridos estáticos de las líneas */}
+              {rutasVisibles.map(ruta => (
                 <Polyline
                   key={`ruta-${ruta.id}`}
                   positions={
@@ -399,7 +428,7 @@ export default function Mapa() {
                   pathOptions={{
                     color: ruta.color,
                     weight: 4,
-                    opacity: 0.85,
+                    opacity: 0.75,
                     lineCap: 'round',
                     lineJoin: 'round'
                   }}
@@ -409,17 +438,11 @@ export default function Mapa() {
                     {ruta.desde && ruta.hasta && (
                       <div>{ruta.desde} → {ruta.hasta}</div>
                     )}
-                    {ruta.fixme && (
-                      <div>Recorrido pendiente de revisión en OSM</div>
-                    )}
-                    {ruta.caminos.length > 1 && (
-                      <div>Tramos separados en OpenStreetMap</div>
-                    )}
                   </Tooltip>
                 </Polyline>
               ))}
 
-              {/* Plataformas de transporte representadas mediante polígonos */}
+              {/* Plataformas de transporte */}
               {datosMapa.plataformas.map(plataforma => (
                 <Polygon
                   key={`plataforma-${plataforma.id}`}
@@ -434,47 +457,66 @@ export default function Mapa() {
                   <Tooltip sticky>
                     <strong>{plataforma.nombre}</strong>
                     <div>{plataforma.cabina ? 'Cabina de transporte' : 'Plataforma de transporte'}</div>
-                    <div>
-                      Rutas: {plataforma.rutas.join(', ')}
-                    </div>
+                    <div>Rutas: {plataforma.rutas.join(', ')}</div>
                   </Tooltip>
                 </Polygon>
               ))}
 
-              {/* Paradas asociadas a las relaciones de transporte */}
+              {/* Paradas estáticas */}
               {datosMapa.paradas.map(parada => (
                 <CircleMarker
                   key={`parada-${parada.id}`}
                   center={parada.posicion}
-                  radius={6}
+                  radius={5}
                   pathOptions={{
                     color: '#ffffff',
-                    weight: 2,
+                    weight: 1.5,
                     fillColor: parada.color,
-                    fillOpacity: 1
+                    fillOpacity: 0.9
                   }}
                 >
-                  <Tooltip
-                    direction="top"
-                    offset={[0, -7]}
-                    className="tooltip-parada"
-                  >
+                  <Tooltip direction="top" offset={[0, -6]} className="tooltip-parada">
                     <strong>{parada.nombre}</strong>
                     {parada.cabina && <div>Cabina de transporte</div>}
-                    {parada.rutas.length > 0 && (
-                      <div>
-                        Rutas: {parada.rutas.join(', ')}
-                      </div>
-                    )}
+                    {parada.rutas.length > 0 && <div>Rutas: {parada.rutas.join(', ')}</div>}
                   </Tooltip>
                 </CircleMarker>
               ))}
             </>
           )}
+
+          {/* Capa dinámica: Unidades del SITU simuladas en tiempo real */}
+          {mostrarBuses && unidadesActivas.map(bus => {
+            const colorRelleno = bus.detenido
+              ? '#F59E0B'
+              : COLOR_BUS_POR_RUTA[bus.rutaId] || '#10B981';
+
+            return (
+              <CircleMarker
+                key={`bus-${bus.id}`}
+                center={[bus.lat, bus.lng]}
+                radius={8}
+                pathOptions={{
+                  color: '#111827',
+                  weight: 2.5,
+                  fillColor: colorRelleno,
+                  fillOpacity: 1
+                }}
+              >
+                <Tooltip direction="top" offset={[0, -8]}>
+                  <strong>Unidad #{bus.id}</strong>
+                  {bus.rutaId && <div>Línea: {bus.rutaId} {bus.trayectoId ? `(${bus.trayectoId})` : ''}</div>}
+                  <div>Estado: {bus.detenido ? 'Detenido (parada/semáforo)' : 'En movimiento'}</div>
+                  <div>Velocidad: {bus.velocidad.toFixed(1)} km/h</div>
+                  {bus.zona && <div>Congestión: {bus.zona}</div>}
+                </Tooltip>
+              </CircleMarker>
+            );
+          })}
         </MapContainer>
       </div>
 
-      {/* Leyenda de las líneas */}
+      {/* Leyenda de las líneas y estado de unidades */}
       <div className="leyenda-rutas" aria-label="Leyenda del mapa">
         {datosMapa.leyenda.map(item => (
           <div className="leyenda-ruta" key={item.ref}>
@@ -485,23 +527,22 @@ export default function Mapa() {
             <span>{item.nombre}</span>
           </div>
         ))}
+        <div className="leyenda-ruta">
+          <span
+            className="leyenda-ruta-muestra"
+            style={{ backgroundColor: '#F59E0B', borderColor: '#111827', borderRadius: '50%' }}
+          />
+          <span>Bus detenido</span>
+        </div>
       </div>
 
       {geojson && (
         <p className="nota-rutas">
           {datosMapa.rutas.length} recorridos registrados ·{' '}
           {datosMapa.paradas.length} puntos registrados ·{' '}
-          {datosMapa.sinNombre} puntos sin nombre registrado.
-          {datosMapa.incompletas > 0 &&
-            ` ${datosMapa.incompletas} recorridos tienen observaciones pendientes en OpenStreetMap.`}
+          {unidadesActivas.length} unidades activas en simulación.
         </p>
       )}
-
-      <p className="nota-rutas">
-        Datos de OpenStreetMap. Los recorridos reflejan la información
-        disponible en el momento de la consulta y pueden contener
-        relaciones incompletas.
-      </p>
     </section>
   );
 }
