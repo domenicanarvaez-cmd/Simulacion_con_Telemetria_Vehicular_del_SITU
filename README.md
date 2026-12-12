@@ -99,7 +99,7 @@ Se pasan al ejecutarlo directamente: `node simulator/index.js --unidades 100 --h
 Un evento `telemetria` por unidad en cada ciclo, con esta trama:
 
 ```json
-{ "unidadId": 7, "lat": -3.99, "lng": -79.2, "velocidad": 31.4, "zona": null, "detenido": false, "ts": 1796409534104 }
+{ "unidadId": 7, "rutaId": 1, "lat": -3.99, "lng": -79.2, "velocidad": 31.4, "detenido": false, "zona": null, "ts": 1796409534104 }
 ```
 
 | Campo | Descripción |
