@@ -12,11 +12,16 @@
 import { ListaDoble } from '../../../shared/listaDoble.js';
 import { distanciaMetros } from '../../../shared/geo.js';
 import { lineaDeUnidad } from '../../../shared/redLoja.js';
+import { LISTA_RUTAS_SITU } from '../../../shared/rutasSitu.js';
 
 /** Velocidad bajo la cual la unidad se considera detenida (km/h). */
 const VELOCIDAD_DETENIDA = 1;
 /** Intervalo máximo entre tramas para acumular tiempo (s); por encima se asume pérdida de señal. */
 const DT_MAXIMO = 30;
+/** Mapeo dinámico de las rutas reales del SITU hacia su índice de visualización. */
+const INDICE_POR_RUTA_REAL = Object.fromEntries(
+  LISTA_RUTAS_SITU.map((ruta, idx) => [ruta.id.toUpperCase(), idx])
+);
 
 export class SeguimientoFlota {
   /**
@@ -51,12 +56,12 @@ export class SeguimientoFlota {
    * Procesa una trama válida. O(1) salvo la primera trama de cada unidad.
    * @returns {boolean} false si la unidad está fuera del rango configurado.
    */
-  procesar(unidadId, lat, lng, velocidad, ts) {
+  procesar(unidadId, lat, lng, velocidad, ts, rutaId) {
     const u = unidadId - 1;
     if (u < 0 || u >= this.maxUnidades) return false;
 
     if (this.linea[u] === -1) {
-      this.#iniciarUnidad(u, unidadId, lat, lng, ts);
+      this.#iniciarUnidad(u, unidadId, lat, lng, ts, rutaId);
     } else {
       const dt = (ts - this.tsAnterior[u]) / 1000;
       if (dt > 0 && dt <= DT_MAXIMO) {
@@ -74,18 +79,27 @@ export class SeguimientoFlota {
   }
 
   /** Ubica la unidad en el nodo más cercano de su línea. O(k), solo una vez por unidad. */
-  #iniciarUnidad(u, unidadId, lat, lng, ts) {
-    const l = lineaDeUnidad(unidadId, this.lineas.length);
+  #iniciarUnidad(u, unidadId, lat, lng, ts, rutaId) {
+    const claveRuta = typeof rutaId === 'string' ? rutaId.toUpperCase() : '';
+    const idxReal = Object.hasOwn(INDICE_POR_RUTA_REAL, claveRuta)
+      ? INDICE_POR_RUTA_REAL[claveRuta]
+      : null;
+
+    const l = idxReal !== null
+      ? idxReal
+      : lineaDeUnidad(unidadId, this.lineas.length);
+
+    const lineaGrafo = this.lineas[l % this.lineas.length];
     let mejor = null;
     let mejorDist = Infinity;
-    for (let n = this.lineas[l].ruta.cabeza; n !== null; n = n.siguiente) {
+    for (let n = lineaGrafo.ruta.cabeza; n !== null; n = n.siguiente) {
       const p = this.grafo.nodos.get(n.nodoId);
       const d = distanciaMetros(lat, lng, p.lat, p.lng);
       if (d < mejorDist) { mejorDist = d; mejor = n; }
     }
     this.linea[u] = l;
     this.nodoOrigen[u] = mejor;
-    this.sentido[u] = mejor.siguiente !== null ? 1 : -1;
+    this.sentido[u] = mejor && mejor.siguiente !== null ? 1 : -1;
     this.tramoValido[u] = 0;
     this.segundosEnTramo[u] = 0;
     this.segundosDetenido[u] = 0;
@@ -96,6 +110,7 @@ export class SeguimientoFlota {
   /** Revisa si la unidad llegó al nodo siguiente o al anterior de su ruta. O(1). */
   #detectarLlegada(u, lat, lng) {
     const origen = this.nodoOrigen[u];
+    if (!origen) return;
     const sentido = this.sentido[u];
     const adelante = ListaDoble.avanzar(origen, sentido);
     const atras = ListaDoble.avanzar(origen, -sentido);
