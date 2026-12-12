@@ -63,6 +63,8 @@ const SEMAFORO = {
   minS: 20, // detención mínima (s)
   maxS: 60, // detención máxima (s)
 };
+/** Identificador numérico de cada ruta en el contrato (docs/contrato.md). L2 = 1 coincide con el contrato; el resto se asigna dentro de 0 a 3. */
+const RUTA_ID_CONTRATO = { L2: 1, L7: 2, L10: 3, C1: 0 };
 
 // --- Rutas reales -----------------------------------------------------------
 /**
@@ -224,7 +226,7 @@ for (let i = 0; i < UNIDADES; i++) {
 /** Mueve la unidad i durante dt segundos: avanza hasta su siguiente parada. */
 function mover(i, dt, ahora) {
   const zona = zonaEn(lat[i], lng[i], HORA >= 0 ? HORA : ahora);
-  zonaNombre[i] = zona ? zona.nombre : null;
+  zonaNombre[i] = zona ? zona.id : null; // el contrato pide el identificador de la zona, no su nombre
   if (!zona) semaforoUsado[i] = 0;
 
   if (semaforoS[i] > 0) {
@@ -308,15 +310,16 @@ socket.once('connect', () => {
         invalidas++;
         continue;
       }
-      socket.emit('telemetria', {
+        socket.emit('telemetria', {
         unidadId: i + 1,
         rutaId: LINEAS[lineaIdx[i]].id,
         trayectoId: trayectoDe(i).id,
+        rutaId: RUTA_ID_CONTRATO[LINEAS[lineaIdx[i]].id] ?? 0,
         lat: lat[i],
         lng: lng[i],
         velocidad: Number(velocidad[i].toFixed(1)),
-        zona: zonaNombre[i],
         detenido: detenido[i] === 1,
+        zona: zonaNombre[i],
         ts: ahora,
       });
       validas++;
