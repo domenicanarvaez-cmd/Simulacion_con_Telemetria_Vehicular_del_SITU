@@ -30,8 +30,10 @@ function argumento(nombre, porDefecto) {
   return typeof porDefecto === 'number' ? Number(valor) : valor;
 }
 
-const UNIDADES = argumento('unidades', 234);
-const HZ = argumento('hz', 1);
+const BUSES_POR_RUTA = argumento('busesporruta', 0); // 0 = usar --unidades
+const UNIDADES = BUSES_POR_RUTA > 0 ? BUSES_POR_RUTA * LISTA_RUTAS_SITU.length : argumento('unidades', 234);
+const INTERVALO_S = argumento('intervalo', 0); // segundos entre tramas; 0 = usar --hz
+const HZ = INTERVALO_S > 0 ? 1 / INTERVALO_S : argumento('hz', 1);
 const DURACION_S = argumento('duracion', 0);
 const PROPORCION_INVALIDAS = argumento('invalidas', 0);
 const URL = argumento('url', 'http://localhost:3000');

@@ -85,13 +85,20 @@ Se pasan al ejecutarlo directamente: `node simulator/index.js --unidades 100 --h
 | `--duracion` | 0 | Duración en segundos (0 = sin límite) |
 | `--invalidas` | 0 | Proporción de tramas defectuosas (0.05 = 5 %) |
 | `--url` | `http://localhost:3000` | Dirección del servidor |
+| `--busesporruta` | 0 | Buses por cada línea (L2, L7 y L10). Si es mayor que 0, reemplaza a `--unidades` |
+| `--intervalo` | 0 | Segundos entre tramas de cada unidad. Si es mayor que 0, reemplaza a `--hz` |
+| `--hora` | hora real | Fuerza la hora (0 a 23.99) para probar las zonas de congestión |
+| `--semaforo` | 0.01 | Probabilidad por segundo de detenerse en una zona de congestión (0 lo desactiva) |
+| `--paradamin` | 5 | Segundos mínimos de detención en cada parada |
+| `--paradamax` | 12 | Segundos máximos de detención en cada parada |
+| `--depurar` | 0 | Con 1, muestra en consola el avance de la unidad 1 |
 
 ### Qué genera
 
 Un evento `telemetria` por unidad en cada ciclo, con esta trama:
 
 ```json
-{ "unidadId": 7, "lat": -3.99, "lng": -79.2, "velocidad": 31.4, "ts": 1796409534104 }
+{ "unidadId": 7, "lat": -3.99, "lng": -79.2, "velocidad": 31.4, "zona": null, "detenido": false, "ts": 1796409534104 }
 ```
 
 | Campo | Descripción |
