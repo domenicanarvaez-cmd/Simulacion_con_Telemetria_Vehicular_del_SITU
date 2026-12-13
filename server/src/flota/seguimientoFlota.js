@@ -29,8 +29,12 @@ export class SeguimientoFlota {
    * @param {{ruta:ListaDoble}[]} lineas
    * @param {import('../rutas/acumuladorTramos.js').AcumuladorTramos} acumulador
    * @param {{maxUnidades:number, umbralLlegadaM:number}} opciones
+   * @param {import('./asignadorTramos.js').AsignadorTramos|null} [asignador]
+   *   Asignador de tramos de las rutas reales (RUT-6). Opcional: sin él la
+   *   flota funciona como antes.
    */
-  constructor(grafo, lineas, acumulador, { maxUnidades, umbralLlegadaM }) {
+  constructor(grafo, lineas, acumulador, { maxUnidades, umbralLlegadaM }, asignador = null) {
+    this.asignador = asignador;
     this.grafo = grafo;
     this.lineas = lineas;
     this.acumulador = acumulador;
@@ -54,11 +58,17 @@ export class SeguimientoFlota {
 
   /**
    * Procesa una trama válida. O(1) salvo la primera trama de cada unidad.
+   * @param {string} [trayectoId]  Trayecto real de la unidad (p. ej. "L2_Ida"); con él
+   *   se guarda su tramo actual (RUT-6).
    * @returns {boolean} false si la unidad está fuera del rango configurado.
    */
-  procesar(unidadId, lat, lng, velocidad, ts, rutaId) {
+  procesar(unidadId, lat, lng, velocidad, ts, rutaId, trayectoId) {
     const u = unidadId - 1;
     if (u < 0 || u >= this.maxUnidades) return false;
+
+    if (this.asignador !== null && trayectoId !== undefined) {
+      this.asignador.asignar(unidadId, trayectoId, lat, lng);
+    }
 
     if (this.linea[u] === -1) {
       this.#iniciarUnidad(u, unidadId, lat, lng, ts, rutaId);
@@ -159,6 +169,15 @@ export class SeguimientoFlota {
   }
 
   /**
+   * Tramo actual de una unidad en su ruta real (RUT-6), o null si no hay
+   * asignador o la unidad aún no tiene tramo. O(1).
+   * @returns {{tramoId:number, a:string, b:string, distanciaM:number, avance:number, fueraDeRuta:boolean}|null}
+   */
+  tramoActual(unidadId) {
+    return this.asignador === null ? null : this.asignador.tramoDe(unidadId);
+  }
+
+  /**
    * Instantánea de la flota para el dashboard. Se llama una vez por segundo,
    * fuera del camino crítico.
    */
@@ -170,4 +189,4 @@ export class SeguimientoFlota {
     }
     return { unidades };
   }
-}
+}
