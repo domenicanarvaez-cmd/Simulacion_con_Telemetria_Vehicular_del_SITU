@@ -49,4 +49,4 @@ export function crearConsumidor({ buffer, metricas, flota, reloj }) {
     }
     return procesadas;
   };
-}
+}

@@ -189,4 +189,4 @@ export class SeguimientoFlota {
     }
     return { unidades };
   }
-}
+}
