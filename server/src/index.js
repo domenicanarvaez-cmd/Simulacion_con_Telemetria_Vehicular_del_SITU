@@ -108,7 +108,9 @@ function accionEscenario(socket, accion) {
     }
     guardarEscenariosJSON(RUTA_ESCENARIOS, escenarios.exportar());
     evaluar();
-    io.to('dashboard').emit('escenarios', escenarios.estado());
+    const estadoActual = escenarios.estado();
+    io.to('dashboard').emit('escenarios', estadoActual);
+    io.to('dashboard').emit('escenarioActual', estadoActual);
   } catch (err) {
     console.error('[error] escenario:', err.message);
     socket.emit('escenarios:error', err.message);
@@ -129,6 +131,7 @@ io.on('connection', (socket) => {
     socket.join('dashboard');
     socket.emit('red', redPublica);
     socket.emit('escenarios', escenarios.estado());
+    socket.emit('escenarioActual', escenarios.estado());
     if (ultimaEvaluacion) socket.emit('evaluacion', ultimaEvaluacion);
 
     socket.on('escenarios:aplicar', (lineaId) => accionEscenario(socket, () => {
@@ -148,6 +151,41 @@ io.on('connection', (socket) => {
     socket.on('escenarios:deshacer', () => accionEscenario(socket, () => escenarios.deshacer()));
     socket.on('escenarios:rehacer', () => accionEscenario(socket, () => escenarios.rehacer()));
   }
+
+  // Alias requeridos por ESC-4 (compatibilidad con DASH-7)
+const aplicarPorLinea = (payload) => accionEscenario(socket, () => {
+  const lineaId = typeof payload === 'object' && payload !== null ? payload.lineaId : payload;
+  const i = lineas.findIndex((l) => l.id === lineaId);
+  if (i < 0) throw new Error(`Línea inexistente: ${lineaId}`);
+  const evaluacion = evaluador.evaluarLinea(lineas[i]);
+  if (!evaluacion.propuesta || evaluacion.mismaRuta) return null;
+  return escenarios.aplicar(
+    i,
+    evaluacion.nodos,
+    evaluacion.propuesta.nodos,
+    payload?.descripcion ?? `${lineas[i].nombre}: ruta propuesta`,
+  );
+});
+
+socket.on('escenarios:aplicar', aplicarPorLinea);
+socket.on('cambiarEscenario', aplicarPorLinea);
+
+socket.on('escenarios:restaurar', (lineaId) => accionEscenario(socket, () => {
+  const i = lineas.findIndex((l) => l.id === lineaId);
+  if (i < 0) throw new Error(`Línea inexistente: ${lineaId}`);
+  const vigente = lineas[i].ruta.aArreglo();
+  if (vigente.join() === recorridosOriginales[i].join()) return null;
+  return escenarios.aplicar(i, vigente, recorridosOriginales[i], `${lineas[i].nombre}: ruta original`);
+}));
+
+const ejecutarDeshacer = () => accionEscenario(socket, () => escenarios.deshacer());
+const ejecutarRehacer = () => accionEscenario(socket, () => escenarios.rehacer());
+
+socket.on('escenarios:deshacer', ejecutarDeshacer);
+socket.on('deshacer', ejecutarDeshacer);
+
+socket.on('escenarios:rehacer', ejecutarRehacer);
+socket.on('rehacer', ejecutarRehacer);
 
   // Camino crítico: validar y escribir en O(1), sin crear objetos.
   socket.on('telemetria', (trama) => {
