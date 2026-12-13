@@ -14,7 +14,16 @@ function metricasFalsas() {
   };
 }
 
-const trama = (id, ts) => ({ unidadId: id, lat: -3.99, lng: -79.2, velocidad: 20, ts });
+const trama = (id, ts) => ({
+  unidadId: id,
+  rutaId: 1,
+  lat: -3.99,
+  lng: -79.2,
+  velocidad: 20,
+  detenido: false,
+  zona: null,
+  ts
+});
 
 test('el procesador escribe las tramas válidas y cuenta las inválidas', () => {
   const buffer = new BufferCircular(10);

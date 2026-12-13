@@ -29,7 +29,7 @@ export function useTelemetria() {
     socket.on('connect', () => setConectado(true));
     socket.on('disconnect', () => setConectado(false));
     socket.on('red', setRed);
-    socket.on('flota', setFlota);
+    socket.on('posiciones', setFlota);
     socket.on('evaluacion', setEvaluacion);
     socket.on('escenarios', (e) => { setEscenarios(e); setErrorEscenario(null); });
     socket.on('escenarios:error', setErrorEscenario);

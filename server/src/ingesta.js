@@ -44,7 +44,7 @@ export function crearConsumidor({ buffer, metricas, flota, reloj }) {
     let procesadas = 0;
     for (let t = buffer.leer(); t !== null; t = buffer.leer()) {
       metricas.registrarConsumo(t.ts, ahora);
-      flota.procesar(t.unidadId, t.lat, t.lng, t.velocidad, t.ts);
+      flota.procesar(t.unidadId, t.lat, t.lng, t.velocidad, t.ts, t.rutaId, t.detenido);
       procesadas++;
     }
     return procesadas;

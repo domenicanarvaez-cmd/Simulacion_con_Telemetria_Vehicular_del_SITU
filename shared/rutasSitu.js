@@ -72,7 +72,7 @@ function formatearTrayecto(keyTrayecto, sentidoFallback) {
       lon,
       coordenadas: [lat, lon],
       orden: p.orden ?? p.indice ?? index + 1,
-      distancia_acumulada_m: p.distancia_acumulada_m ?? null
+      distancia_acumulada_m: p.distancia_en_ruta_m ?? p.distancia_acumulada_m ?? null
     };
   });
 

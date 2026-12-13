@@ -8,7 +8,17 @@ import { BufferCircular } from '../src/bufferCircular.js';
 
 /** Trama de prueba identificable por n. */
 function trama(n) {
-  return { unidadId: n, lat: -3.99 - n / 1000, lng: -79.2, velocidad: n % 50, ts: 1000 + n };
+  const velocidad = n % 50;
+
+  return {
+    unidadId: n,
+    rutaId: n % 4,
+    lat: -3.99 - n / 1000,
+    lng: -79.2,
+    velocidad,
+    detenido: velocidad === 0,
+    ts: 1000 + n
+  };
 }
 
 test('el constructor rechaza capacidades inválidas', () => {
@@ -29,9 +39,8 @@ test('un buffer nuevo está vacío y no lleno', () => {
   assert.equal(b.verUltimo(), null);
 });
 
-test('reserva 36 bytes por posición (SRS ec. 5)', () => {
-  // S(C) = 36·C → con C = 10 000 son 360 000 bytes
-  assert.equal(new BufferCircular(10000).bytesReservados, 360000);
+test('reserva 38 bytes por posición (SRS ec. 5)', () => {
+  assert.equal(new BufferCircular(10000).bytesReservados, 380000);
 });
 
 test('entrega las tramas en orden FIFO (RF-07)', () => {
@@ -45,7 +54,7 @@ test('entrega las tramas en orden FIFO (RF-07)', () => {
 
 test('conserva todos los campos de la trama', () => {
   const b = new BufferCircular(2);
-  const t = { unidadId: 12, lat: -3.99313, lng: -79.20422, velocidad: 32.5, ts: 1791400000000 };
+  const t = {unidadId: 12, rutaId: 2, lat: -3.99313, lng: -79.20422, velocidad: 0, detenido: true, ts: 1791400000000};
   b.escribir(t);
   // Se compara campo por campo: leer() devuelve exactamente los mismos valores
   assert.deepEqual({ ...b.leer() }, t);

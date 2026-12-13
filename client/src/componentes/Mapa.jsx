@@ -5,6 +5,7 @@ import {
   Polyline,
   Polygon,
   CircleMarker,
+  Popup,
   Tooltip,
   useMap
 } from 'react-leaflet';
@@ -29,6 +30,13 @@ const PALETA = [
   '#827717',
   '#283593'
 ];
+
+const NOMBRES_RUTAS_SIMULADAS = {
+  0: 'C1 (Circuito de prueba)',
+  1: 'L2',
+  2: 'L7',
+  3: 'L10'
+};
 
 function obtenerIdRelacion(feature) {
   const id = feature.properties?.['@id'];
@@ -77,7 +85,7 @@ function AjustarVista({ posiciones }) {
   return null;
 }
 
-export default function Mapa() {
+export default function Mapa({ flota }) {
   const [geojson, setGeojson] = useState(null);
   const [cargando, setCargando] = useState(true);
   const [error, setError] = useState('');
@@ -471,6 +479,47 @@ export default function Mapa() {
               ))}
             </>
           )}
+          {/* Buses en movimiento en tiempo real */}
+          {(flota?.unidades ?? []).map((unidad) => {
+            const [
+              unidadId,
+              rutaId,
+              lat,
+              lng,
+              velocidad,
+              detenido
+            ] = unidad;
+
+            if (!Number.isFinite(lat) || !Number.isFinite(lng)) {
+              return null;
+            }
+
+            const nombreRuta =
+              NOMBRES_RUTAS_SIMULADAS[rutaId] ?? `Ruta ${rutaId}`;
+
+            return (
+              <CircleMarker
+                key={`bus-${unidadId}`}
+                center={[lat, lng]}
+                radius={9}
+                pathOptions={{
+                  color: '#ffffff',
+                  weight: 2,
+                  fillColor: detenido ? '#D32F2F' : '#1565C0',
+                  fillOpacity: 1
+                }}
+              >
+                <Popup>
+                  <strong>Bus {unidadId}</strong>
+                  <div>Ruta: {nombreRuta}</div>
+                  <div>Velocidad: {velocidad.toFixed(1)} km/h</div>
+                  <div>
+                    Estado: {detenido ? 'Detenido' : 'En movimiento'}
+                  </div>
+                </Popup>
+              </CircleMarker>
+            );
+          })}
         </MapContainer>
       </div>
 

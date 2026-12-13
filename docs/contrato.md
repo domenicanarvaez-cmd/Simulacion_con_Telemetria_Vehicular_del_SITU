@@ -83,7 +83,7 @@ Una trama a la que le falte un campo, tenga un valor fuera de rango o incumpla l
 | `escenarios` | al conectar y tras cada acción | `puedeDeshacer`, `puedeRehacer`, `historial` y `rehacer` (`lineaId`, `descripcion`, `ts`), desde el más reciente |
 | `escenarios:error` | si una acción no aplica | mensaje de texto |
 | `metricas` | 1 s | `ts`, `tramasPorSegundo`, `latenciaPromedio`, `latenciaMax`, `heapUsed`, `arrayBuffers`, `rss`, `tam`, `capacidad`, `perdidas`, `invalidas`, `recibidasTotal`, `unidadesActivas`, `pasadasRegistradas` |
-| `flota` | 1 s | `unidades`: `[unidadId, linea, lat, lng, velocidad]` por unidad |
+| `posiciones` | 1 s | `unidades`: `[unidadId, rutaId, lat, lng, velocidad, detenido]` por unidad |
 | `evaluacion` | 5 s y tras cada acción de escenario | `lineas` (indicadores actuales, ruta propuesta, diferencia, `modificada` y `original` cuando la línea cambió) y `velocidadTramos` (km/h por tramo o `null`) |
 
 ## Dashboard → servidor

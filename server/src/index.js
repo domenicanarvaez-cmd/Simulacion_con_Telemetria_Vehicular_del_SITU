@@ -159,7 +159,7 @@ setInterval(() => {
     datos.unidadesActivas = flota.unidadesActivas;
     datos.pasadasRegistradas = acumulador.totalPasadas();
     io.to('dashboard').emit('metricas', datos);
-    io.to('dashboard').emit('flota', flota.instantanea());
+    io.to('dashboard').emit('posiciones', flota.instantanea());
 
     console.log(
       `[métricas] λ=${datos.tramasPorSegundo} tramas/s · L=${datos.latenciaPromedio} ms · ` +

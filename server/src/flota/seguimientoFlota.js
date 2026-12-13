@@ -40,6 +40,8 @@ export class SeguimientoFlota {
     this.sentido = new Int8Array(maxUnidades);
     this.segundosEnTramo = new Float64Array(maxUnidades);
     this.segundosDetenido = new Float64Array(maxUnidades);
+    this.rutaId = new Uint8Array(maxUnidades);
+    this.detenido = new Uint8Array(maxUnidades);
     /** 1 cuando el tramo en curso empezó en un nodo (se puede registrar completo). */
     this.tramoValido = new Uint8Array(maxUnidades);
     /** Nodo de la ruta desde el que salió cada unidad (referencias, sin copias). */
@@ -51,7 +53,7 @@ export class SeguimientoFlota {
    * Procesa una trama válida. O(1) salvo la primera trama de cada unidad.
    * @returns {boolean} false si la unidad está fuera del rango configurado.
    */
-  procesar(unidadId, lat, lng, velocidad, ts) {
+  procesar(unidadId, lat, lng, velocidad, ts, rutaId = 0, detenido = velocidad < VELOCIDAD_DETENIDA) {
     const u = unidadId - 1;
     if (u < 0 || u >= this.maxUnidades) return false;
 
@@ -69,6 +71,8 @@ export class SeguimientoFlota {
     this.lat[u] = lat;
     this.lng[u] = lng;
     this.velocidad[u] = velocidad;
+    this.rutaId[u] = rutaId;
+    this.detenido[u] = detenido ? 1 : 0;
     this.tsAnterior[u] = ts;
     return true;
   }
@@ -151,7 +155,7 @@ export class SeguimientoFlota {
     const unidades = [];
     for (let u = 0; u < this.maxUnidades; u++) {
       if (this.linea[u] === -1) continue;
-      unidades.push([u + 1, this.linea[u], +this.lat[u].toFixed(6), +this.lng[u].toFixed(6), +this.velocidad[u].toFixed(1)]);
+      unidades.push([u + 1, this.rutaId[u], +this.lat[u].toFixed(6), +this.lng[u].toFixed(6), +this.velocidad[u].toFixed(1), this.detenido[u] === 1]);
     }
     return { unidades };
   }
