@@ -34,6 +34,7 @@ import { LISTA_RUTAS_SITU } from '../../shared/rutasSitu.js';
 import { ClienteOSRM } from './rutas/clienteOSRM.js';
 import { paradasDeTrayecto } from './rutas/tramosOSRM.js';
 import { recomendarRuta } from './rutas/rutaMenorEmision.js';
+import { ZONAS_CONGESTION } from '../../shared/zonasCongestion.js';
 
 const RUTA_ESCENARIOS = join(
   dirname(fileURLToPath(import.meta.url)),
@@ -55,6 +56,34 @@ const consumir = crearConsumidor({ buffer, metricas, flota, reloj: Date.now });
 
 // Recorridos originales, para comparar contra los escenarios aplicados.
 const recorridosOriginales = red.lineas.map((l) => [...l.nodos]);
+
+/** Lista de posiciones para el evento `posiciones`. */
+function posicionesActuales() {
+  const { unidades } = flota.instantanea();
+  return unidades.map(([id, rutaId, lat, lon, velocidad]) => ({
+    id,
+    lat,
+    lon,
+    rutaId,
+    velocidad,
+  }));
+}
+
+/** Zonas cuyo horario pico está activo en este momento. */
+function zonasActivasAhora() {
+  const ahora = new Date();
+  const hora = ahora.getHours() + ahora.getMinutes() / 60;
+  return ZONAS_CONGESTION
+    .filter((zona) => zona.horarios.some(([inicio, fin]) => hora >= inicio && hora <= fin))
+    .map((zona) => ({
+      id: zona.id,
+      nombre: zona.nombre,
+      lat: zona.area.lat,
+      lon: zona.area.lon,
+      radioM: zona.area.radioM,
+      factorVelocidad: zona.factorVelocidad,
+    }));
+}
 
 // Datos estáticos de la red para dibujar el mapa (sin el factor de congestión).
 const redPublica = {
@@ -263,6 +292,8 @@ setInterval(() => {
     datos.pasadasRegistradas = acumulador.totalPasadas();
     io.to('dashboard').emit('metricas', datos);
     io.to('dashboard').emit('flota', flota.instantanea());
+    io.to('dashboard').emit('posiciones', posicionesActuales());
+    io.to('dashboard').emit('zonas', zonasActivasAhora());
 
     console.log(
       `[métricas] λ=${datos.tramasPorSegundo} tramas/s · L=${datos.latenciaPromedio} ms · ` +
