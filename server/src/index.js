@@ -15,7 +15,7 @@ import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 import { Server } from 'socket.io';
 import { BufferCircular } from './bufferCircular.js';
-import { Metricas } from './metricas.js';
+import { Metricas } from './Metricas.js';
 import { esTramaValida } from './validacion.js';
 import { config } from './config.js';
 import { crearProcesador, crearConsumidor } from './ingesta.js';

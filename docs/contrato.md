@@ -86,6 +86,15 @@ Una trama a la que le falte un campo, tenga un valor fuera de rango o incumpla l
 | `flota` | 1 s | `unidades`: `[unidadId, linea, lat, lng, velocidad]` por unidad |
 | `evaluacion` | 5 s y tras cada acción de escenario | `lineas` (indicadores actuales, ruta propuesta, diferencia, `modificada` y `original` cuando la línea cambió) y `velocidadTramos` (km/h por tramo o `null`) |
 
+Formato de las cuatro métricas de rendimiento dentro de `metricas`:
+
+| Campo | Tipo | Unidad | Descripción |
+|---|---|---|---|
+| `latenciaPromedio` | número | ms | Promedio de la latencia desde la emisión de cada trama procesada hasta su consumo. |
+| `tramasPorSegundo` | número entero | tramas/s | Tramas procesadas durante el intervalo, dividido entre su duración. |
+| `heapUsed` | número entero | bytes | Memoria heap usada según `process.memoryUsage().heapUsed`. |
+| `invalidas` | número entero | tramas | Tramas descartadas por validación desde el inicio del servidor. |
+
 ## Dashboard → servidor
 
 | Evento | Dato | Acción |
