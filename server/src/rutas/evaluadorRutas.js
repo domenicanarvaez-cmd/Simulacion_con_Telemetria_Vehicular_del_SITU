@@ -9,10 +9,11 @@
  *  3. Comparar por tramo el tiempo sin tráfico (OSRM) con el tiempo real
  *     (telemetría), marcar los tramos congestionados y ordenar los más
  *     lentos (RUT-5).
+ *  4. Estimar los kg de CO₂ por tramo y por ruta con la telemetría (RUT-7).
  */
 import { MonticuloMin } from './monticuloMin.js';
 import { Heap } from '../heap/heap.js';
-import { litrosEstimados, kgCO2Estimados, sumar } from './emisiones.js';
+import { litrosEstimados, kgCO2Estimados, factoresEmision, kgCO2PorRecorrido, sumar } from './emisiones.js';
 import { config } from '../config.js';
 
 export class EvaluadorRutas {
@@ -200,6 +201,44 @@ export class EvaluadorRutas {
             porcentajeTiempo: actual.minutos > 0 ? (1 - propuesta.minutos / actual.minutos) * 100 : 0,
           }
         : null,
+    };
+  }
+
+  /**
+   * Emisiones de CO₂ de un tramo (RUT-7). O(1).
+   *  - kgCO2: lo que emite un bus en una pasada promedio por el tramo.
+   *  - kgCO2Total: lo que emitieron todas las pasadas registradas.
+   */
+  emisionesTramo(idTramo) {
+    const { a, b, km } = this.grafo.tramos[idTramo];
+    const fe = factoresEmision(this.factores);
+    const pasadas = this.acumulador.pasadas[idTramo];
+    const minutosDetenido = this.acumulador.detenidoPromedio(idTramo) / 60;
+    const kgCO2 = kgCO2PorRecorrido(km, minutosDetenido, fe);
+    return { id: idTramo, a, b, km, pasadas, minutosDetenido, kgCO2, kgCO2Total: kgCO2 * pasadas };
+  }
+
+  /** Emisiones de todos los tramos de la red. O(E). */
+  emisionesPorTramo() {
+    return this.grafo.tramos.map((t) => this.emisionesTramo(t.id));
+  }
+
+  /**
+   * Emisiones de una ruta dada como lista de nodos (p. ej. las paradas de
+   * "L2_Ida"). Suma sus tramos. O(T), con T tramos de la ruta.
+   * @param {Array<number|string>} nodos
+   * @returns {{km:number, minutosDetenido:number, kgCO2:number, kgCO2Total:number, tramos:ReturnType<EvaluadorRutas['emisionesTramo']>[]}}
+   */
+  emisionesRuta(nodos) {
+    const tramos = this.tramosDeRecorrido(nodos)
+      .filter((t) => t >= 0)
+      .map((t) => this.emisionesTramo(t));
+    return {
+      km: sumar(tramos, (t) => t.km),
+      minutosDetenido: sumar(tramos, (t) => t.minutosDetenido),
+      kgCO2: sumar(tramos, (t) => t.kgCO2),
+      kgCO2Total: sumar(tramos, (t) => t.kgCO2Total),
+      tramos,
     };
   }
 
