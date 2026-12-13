@@ -7,7 +7,7 @@ const factores = { consumoLporKm: 0.5, consumoRalentiLporH: 6, factorKgCO2porL: 
 
 /** Zona de congestión de prueba: todo lo que está al norte de -3.995 va al 50 % de velocidad. */
 const zonaEn = (lat) => (lat > -3.995 ? { factorVelocidad: 0.5 } : null);
-const opciones = { hora: 7.5, zonaEn, factores, minutosEnParada: 0, umbralIndice: 1.5, pausaMs: 0 };
+const opciones = { hora: 7.5, zonaEn, factores, minutosEnParada: 0, umbralIndice: 1.5, pausaMs: 0, congestionEvitadaMinimaM: 100 };
 
 /** Ruta de OSRM recta de 2 puntos. */
 const ruta = (lat1, lat2, distanciaM, duracionS) => ({
@@ -109,6 +109,23 @@ test('desvío: si el tramo congestionado no tiene alternativa, prueba un camino 
   assert.ok(Math.abs(r.recomendada.kgCO2 - 3.5) < 1e-9);
   assert.ok(Math.abs(r.ahorroKgCO2 - 1.3) < 1e-9);
   assert.equal(r.recomendada.km, 3.5);
+  assert.ok(r.desvios[0].metrosCongestionadosEvitados > 1000);
+});
+
+test('desvío: se descarta si va por las mismas calles congestionadas (solo se ahorraría no parar)', async () => {
+  const conParada = { ...opciones, minutosEnParada: 1 };
+  const cliente = clienteFalso([
+    { principal: ruta(-4.01, -4.0, 1000, 120), alternativas: [] },
+    { principal: ruta(-3.99, -3.98, 2000, 240), alternativas: [] },
+    { principal: ruta(-4.01, -4.0, 1000, 120), alternativas: [] },
+    // Mismo largo y misma zona congestionada; emite menos solo porque hace 1 parada en vez de 3.
+    { principal: { ...ruta(-3.99, -3.98, 4000, 480), coordenadas: [
+      { lat: -4.01, lng: -79.2 }, { lat: -4.0, lng: -79.2 }, { lat: -3.99, lng: -79.2 }, { lat: -3.98, lng: -79.2 }, { lat: -3.97, lng: -79.2 },
+    ] }, alternativas: [] },
+  ]);
+  const paradas = ['P-0', 'P-1', 'P-2', 'P-3'].map((id) => ({ id }));
+  const r = await recomendarRuta(cliente, paradas, { ...conParada, paradasDespues: 2 });
+  assert.equal(r.desvios.length, 0);
 });
 
 test('desvío: se descarta si emite más que los tramos que reemplaza', async () => {

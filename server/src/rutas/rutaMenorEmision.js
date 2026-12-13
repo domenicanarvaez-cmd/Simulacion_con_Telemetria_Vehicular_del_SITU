@@ -115,18 +115,22 @@ export async function recomendarTramo(cliente, a, b, opciones) {
  *    congestionado se pide además un camino más largo, desde la parada
  *    anterior hasta `paradasDespues` paradas después, para que OSRM pueda
  *    rodear la zona. Si emite menos que los tramos originales que reemplaza,
- *    se recomienda como desvío, indicando las paradas que se omiten.
+ *    se recomienda como desvío, indicando las paradas que se omiten. Solo se
+ *    acepta si recorre al menos `congestionEvitadaMinimaM` metros menos dentro
+ *    de zonas congestionadas: si va por las mismas calles, el ahorro vendría
+ *    solo de no parar, y eso no es una ruta alternativa.
  *
  * Las peticiones van una tras otra, con una pausa entre ellas, porque el
  * servidor público de OSRM admite pocas por segundo (docs/osrm.md).
  *
  * @param {{obtenerRuta: Function}} cliente
  * @param {{id:string, lat:number, lng:number}[]} paradas  En orden de recorrido.
- * @param {Parameters<typeof estimarRecorrido>[1] & {pausaMs?:number, paradasDespues?:number}} opciones
+ * @param {Parameters<typeof estimarRecorrido>[1] & {pausaMs?:number, paradasDespues?:number, congestionEvitadaMinimaM?:number}} opciones
  */
 export async function recomendarRuta(cliente, paradas, {
   pausaMs = config.alternativas.pausaMs,
   paradasDespues = config.alternativas.paradasDespues,
+  congestionEvitadaMinimaM = config.alternativas.congestionEvitadaMinimaM,
   ...opciones
 }) {
   const pausar = async () => { if (pausaMs > 0) await new Promise((r) => setTimeout(r, pausaMs)); };
@@ -151,7 +155,11 @@ export async function recomendarRuta(cliente, paradas, {
     const d = await recomendarTramo(cliente, ps[desde], ps[hasta], opciones);
     const reemplazados = tramos.slice(desde, hasta);
     const kgOriginal = reemplazados.reduce((s, t) => s + t.recomendada.kgCO2, 0);
-    if (d.recomendada.kgCO2 >= kgOriginal) continue;
+    const metrosCongOriginal = reemplazados.reduce((s, t) => s + t.recomendada.metrosCongestionados, 0);
+    const metrosEvitados = metrosCongOriginal - d.recomendada.metrosCongestionados;
+    // Solo cuenta si de verdad rodea la congestión. Si va por las mismas calles,
+    // el "ahorro" saldría solo de no detenerse en las paradas omitidas.
+    if (metrosEvitados < congestionEvitadaMinimaM || d.recomendada.kgCO2 >= kgOriginal) continue;
     desvios.push({
       desde: ps[desde].id,
       hasta: ps[hasta].id,
@@ -163,6 +171,7 @@ export async function recomendarRuta(cliente, paradas, {
         kgCO2: kgOriginal,
       },
       recomendada: { ...d.recomendada, coordenadas: d.cambia ? d.recomendada.coordenadas : undefined },
+      metrosCongestionadosEvitados: metrosEvitados,
       ahorroKgCO2: kgOriginal - d.recomendada.kgCO2,
     });
     cubiertoHasta = hasta - 1;

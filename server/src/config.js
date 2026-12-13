@@ -79,5 +79,7 @@ export const config = {
      * 2 = se omiten como máximo 2 paradas.
      */
     paradasDespues: num('PARADAS_DESVIO', 2),
+    /** Metros dentro de zonas congestionadas que un desvío debe evitar para aceptarse. */
+    congestionEvitadaMinimaM: num('CONGESTION_EVITADA_M', 100),
   },
 };
