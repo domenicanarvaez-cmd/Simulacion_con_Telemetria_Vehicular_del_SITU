@@ -1,0 +1,3 @@
+estrategia,capacidad,tramas,tiempo_ms,gc_menores,gc_mayores,pausa_gc_ms,heap_inicial_bytes,heap_final_bytes,delta_heap_bytes,tramas_retained
+ingenua,10000,3000000,125.43,35,0,16.42,4292240,4302088,9848,10000
+buffer,10000,3000000,25.68,15,0,0.69,3428800,3236464,-192336,10000

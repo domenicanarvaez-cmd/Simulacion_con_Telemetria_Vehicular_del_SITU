@@ -15,6 +15,9 @@
  */
 
 import { BufferCircular } from '../server/src/bufferCircular.js';
+import { writeFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 
 // Número de operaciones medidas por cada capacidad (SRS, RNF-01)
 const OPERACIONES = 1_000_000;
@@ -26,6 +29,10 @@ const OPERACIONES_ARREGLO = 100_000;
 
 // Capacidades a comparar (SRS, RNF-01)
 const CAPACIDADES = [1_000, 10_000, 100_000];
+const RUTA_CSV = join(
+  dirname(fileURLToPath(import.meta.url)),
+  'resultados-complejidad.csv',
+);
 
 // Trama de ejemplo que se reutiliza en el BufferCircular
 const muestra = { unidadId: 1, lat: -3.99, lng: -79.2, velocidad: 30, ts: 0 };
@@ -38,11 +45,12 @@ function medirBuffer(C) {
   // Calentamiento: deja que el compilador JIT de V8 optimice la función
   for (let i = 0; i < 100_000; i++) b.escribir(muestra);
 
-  // Medición: cada escritura sobrescribe la más antigua (equivale a push + shift)
+  // Medición: insertar y extraer forman una operación completa FIFO.
   const t0 = performance.now();
   for (let i = 0; i < OPERACIONES; i++) {
     muestra.ts = i;            // cambia un campo para que el trabajo no se "optimice fuera"
     b.escribir(muestra);
+    b.leer();
   }
   const t1 = performance.now();
   // Devuelve nanosegundos por operación
@@ -60,7 +68,7 @@ function medirArreglo(C) {
     arr.shift();
   }
 
-  // Medición: cada operación crea un objeto nuevo y retira el primero
+  // Medición: cada operación crea un objeto nuevo, inserta al final y retira el primero.
   const t0 = performance.now();
   for (let i = 0; i < OPERACIONES_ARREGLO; i++) {
     arr.push({ unidadId: 1, lat: -3.99, lng: -79.2, velocidad: 30, ts: i });
@@ -72,8 +80,10 @@ function medirArreglo(C) {
 
 // --- Ejecución y tabla de resultados ---
 console.log(`RNF-01 · ${OPERACIONES.toLocaleString('es')} operaciones por capacidad · Node ${process.version}\n`);
-console.log('Capacidad C | BufferCircular (ns/op) | push+shift (ns/op)');
+console.log('Capacidad C | BufferCircular insertar+extraer (ns/op) | push+shift (ns/op)');
 console.log('------------|------------------------|-------------------');
+
+const filas = ['capacidad,buffer_insertar_extraer_ns_por_operacion,array_push_shift_ns_por_operacion'];
 
 for (const C of CAPACIDADES) {
   // El buffer se mide 3 veces y se toma la mediana para reducir ruido;
@@ -83,6 +93,9 @@ for (const C of CAPACIDADES) {
   console.log(
     `${C.toLocaleString('es').padStart(11)} | ${nsBuffer.toFixed(1).padStart(22)} | ${nsArreglo.toFixed(1).padStart(18)}`
   );
+  filas.push(`${C},${nsBuffer.toFixed(2)},${nsArreglo.toFixed(2)}`);
 }
 
+writeFileSync(RUTA_CSV, `${filas.join('\n')}\n`, 'utf8');
+console.log(`\nResultados guardados en ${RUTA_CSV}`);
 console.log('\nCriterio RNF-01: el tiempo por operación del BufferCircular no debe crecer con C.');

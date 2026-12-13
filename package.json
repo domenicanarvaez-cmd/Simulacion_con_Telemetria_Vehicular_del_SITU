@@ -20,7 +20,7 @@
     "estres": "node simulator/index.js --unidades 100 --hz 10 --invalidas 0.05",
     "test": "npm --workspace server test",
     "bench:complejidad": "node benchmarks/rnf01-complejidad.js",
-    "bench:gc": "node benchmarks/rnf07-gc.js ingenua && node benchmarks/rnf07-gc.js buffer",
+    "bench:gc": "node --expose-gc benchmarks/rnf07-gc.js ingenua && node --expose-gc benchmarks/rnf07-gc.js buffer",
     "bench:dijkstra": "node benchmarks/rnf09-dijkstra.js",
     "bench:heap": "node --expose-gc server/src/heap/benchmarkHeap.js",
     "bench:ordenamiento": "node --expose-gc server/src/ordenamiento/benchmark.js",
