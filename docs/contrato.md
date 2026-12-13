@@ -84,7 +84,7 @@ Una trama a la que le falte un campo, tenga un valor fuera de rango o incumpla l
 | `escenarios:error` | si una acción no aplica | mensaje de texto |
 | `metricas` | 1 s | `ts`, `tramasPorSegundo`, `latenciaPromedio`, `latenciaMax`, `heapUsed`, `arrayBuffers`, `rss`, `tam`, `capacidad`, `perdidas`, `invalidas`, `recibidasTotal`, `unidadesActivas`, `pasadasRegistradas` |
 | `flota` | 1 s | `unidades`: `[unidadId, linea, lat, lng, velocidad]` por unidad |
-| `recomendacion` | en respuesta a `recomendacion:pedir` (RUT-8) | `trayectoId`, `hora`, `original` y `recomendada` (`km`, `minutos`, `kgCO2`), `ahorroKgCO2`, `ahorroPorcentaje`, `tramosCongestionados`, `tramosCambiados` y `tramos` (por tramo: `a`, `b`, `original`, `recomendada` con `coordenadas` si cambia, `cambia`, `ahorroKgCO2`) |
+| `recomendacion` | en respuesta a `recomendacion:pedir` (RUT-8) | `trayectoId`, `hora`, `original` y `recomendada` (`km`, `minutos`, `kgCO2`), `ahorroKgCO2`, `ahorroPorcentaje`, `tramosCongestionados`, `tramosCambiados`, `tramos` (por tramo: `a`, `b`, `original`, `recomendada` con `coordenadas` si cambia, `cambia`, `ahorroKgCO2`), `desvios` (`desde`, `hasta`, `paradasOmitidas`, `original`, `recomendada` con `coordenadas`, `ahorroKgCO2`) y `paradasOmitidas` |
 | `recomendacion:error` | si el trayecto no existe u OSRM falla | mensaje de texto |
 | `evaluacion` | 5 s y tras cada acción de escenario | `lineas` (indicadores actuales, ruta propuesta, diferencia, `modificada` y `original` cuando la línea cambió) y `velocidadTramos` (km/h por tramo o `null`) |
 

@@ -90,3 +90,37 @@ test('recomendarRuta salta paradas repetidas seguidas', async () => {
   assert.equal(r.tramos.length, 1);
   assert.equal(cliente.pedidos.length, 1);
 });
+
+test('desvío: si el tramo congestionado no tiene alternativa, prueba un camino más largo que omite paradas', async () => {
+  const cliente = clienteFalso([
+    { principal: ruta(-4.01, -4.0, 1000, 120), alternativas: [] }, //   P-0 → P-1 libre: 1 kg
+    { principal: ruta(-3.99, -3.98, 2000, 240), alternativas: [] }, //  P-1 → P-2 congestionado: 2,8 kg
+    { principal: ruta(-4.01, -4.0, 1000, 120), alternativas: [] }, //   P-2 → P-3 libre: 1 kg
+    { principal: ruta(-4.01, -4.0, 3500, 420), alternativas: [] }, //   desvío P-0 → P-3 libre: 3,5 kg
+  ]);
+  const paradas = ['P-0', 'P-1', 'P-2', 'P-3'].map((id) => ({ id }));
+  const r = await recomendarRuta(cliente, paradas, { ...opciones, paradasDespues: 2 });
+
+  assert.deepEqual(cliente.pedidos.at(-1), { ids: ['P-0', 'P-3'], alternativas: true });
+  assert.equal(r.desvios.length, 1);
+  assert.deepEqual(r.desvios[0].paradasOmitidas, ['P-1', 'P-2']);
+  assert.deepEqual(r.paradasOmitidas, ['P-1', 'P-2']);
+  assert.ok(Math.abs(r.original.kgCO2 - 4.8) < 1e-9);
+  assert.ok(Math.abs(r.recomendada.kgCO2 - 3.5) < 1e-9);
+  assert.ok(Math.abs(r.ahorroKgCO2 - 1.3) < 1e-9);
+  assert.equal(r.recomendada.km, 3.5);
+});
+
+test('desvío: se descarta si emite más que los tramos que reemplaza', async () => {
+  const cliente = clienteFalso([
+    { principal: ruta(-4.01, -4.0, 1000, 120), alternativas: [] },
+    { principal: ruta(-3.99, -3.98, 2000, 240), alternativas: [] },
+    { principal: ruta(-4.01, -4.0, 1000, 120), alternativas: [] },
+    { principal: ruta(-4.01, -4.0, 6000, 720), alternativas: [] }, // 6 kg > 4,8 kg
+  ]);
+  const paradas = ['P-0', 'P-1', 'P-2', 'P-3'].map((id) => ({ id }));
+  const r = await recomendarRuta(cliente, paradas, { ...opciones, paradasDespues: 2 });
+  assert.equal(r.desvios.length, 0);
+  assert.equal(r.ahorroKgCO2, 0);
+  assert.deepEqual(r.paradasOmitidas, []);
+});

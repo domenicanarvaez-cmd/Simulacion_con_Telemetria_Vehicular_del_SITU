@@ -10,6 +10,8 @@
  * (SHA-2) tarda 1 / factorVelocidad veces más; ese tiempo extra se cuenta
  * como tiempo detenido (motor en ralentí). Con la fórmula de RUT-7:
  *   kg CO₂ = km × factor_km + minutos detenido × factor_ralentí
+ * Si entre dos paradas no hay alternativa, en los tramos congestionados se
+ * prueba un desvío más largo que omite paradas (ver `recomendarRuta`).
  * Un tramo está congestionado si su índice (tiempo real / tiempo libre) es
  * mayor o igual a `config.congestion.umbralIndice`, igual que en RUT-5.
  */
@@ -103,41 +105,93 @@ export async function recomendarTramo(cliente, a, b, opciones) {
 }
 
 /**
- * Recomienda, tramo por tramo, el recorrido de menor emisión para una ruta
- * del SITU y calcula cuánto CO₂ ahorra frente a la original.
- * Pide los tramos uno tras otro, con una pausa entre peticiones, porque el
+ * Recomienda el recorrido de menor emisión para una ruta del SITU y calcula
+ * cuánto CO₂ ahorra frente a la original.
+ *
+ * 1. Tramo por tramo: el camino normal entre dos paradas seguidas contra sus
+ *    alternativas.
+ * 2. Desvíos: entre paradas seguidas suele haber pocos cientos de metros y
+ *    OSRM casi nunca encuentra alternativas. Por eso, en cada tramo
+ *    congestionado se pide además un camino más largo, desde la parada
+ *    anterior hasta `paradasDespues` paradas después, para que OSRM pueda
+ *    rodear la zona. Si emite menos que los tramos originales que reemplaza,
+ *    se recomienda como desvío, indicando las paradas que se omiten.
+ *
+ * Las peticiones van una tras otra, con una pausa entre ellas, porque el
  * servidor público de OSRM admite pocas por segundo (docs/osrm.md).
  *
  * @param {{obtenerRuta: Function}} cliente
  * @param {{id:string, lat:number, lng:number}[]} paradas  En orden de recorrido.
- * @param {Parameters<typeof estimarRecorrido>[1] & {pausaMs?:number}} opciones
+ * @param {Parameters<typeof estimarRecorrido>[1] & {pausaMs?:number, paradasDespues?:number}} opciones
  */
-export async function recomendarRuta(cliente, paradas, { pausaMs = config.alternativas.pausaMs, ...opciones }) {
+export async function recomendarRuta(cliente, paradas, {
+  pausaMs = config.alternativas.pausaMs,
+  paradasDespues = config.alternativas.paradasDespues,
+  ...opciones
+}) {
+  const pausar = async () => { if (pausaMs > 0) await new Promise((r) => setTimeout(r, pausaMs)); };
+  const ps = paradas.filter((p, i) => i === 0 || p.id !== paradas[i - 1].id);
+
+  // 1. Tramo por tramo (tramo i = parada i → parada i + 1).
   const tramos = [];
-  for (let i = 0; i + 1 < paradas.length; i++) {
-    if (paradas[i].id === paradas[i + 1].id) continue;
-    if (i > 0 && pausaMs > 0) await new Promise((r) => setTimeout(r, pausaMs));
-    tramos.push(await recomendarTramo(cliente, paradas[i], paradas[i + 1], opciones));
+  for (let i = 0; i + 1 < ps.length; i++) {
+    if (i > 0) await pausar();
+    tramos.push(await recomendarTramo(cliente, ps[i], ps[i + 1], opciones));
   }
-  const kgOriginal = tramos.reduce((s, t) => s + t.original.kgCO2, 0);
-  const kgRecomendada = tramos.reduce((s, t) => s + t.recomendada.kgCO2, 0);
+
+  // 2. Desvíos alrededor de los tramos congestionados que no tuvieron alternativa.
+  const desvios = [];
+  let cubiertoHasta = -1; // último tramo ya reemplazado por un desvío
+  for (let i = 0; i < tramos.length; i++) {
+    if (i <= cubiertoHasta || !tramos[i].original.congestionado || tramos[i].cambia) continue;
+    const desde = Math.max(0, i - 1, cubiertoHasta + 1);
+    const hasta = Math.min(ps.length - 1, i + paradasDespues); // índice de parada final
+    if (hasta - desde < 2) continue; // un solo tramo: ya se probó en el paso 1
+    await pausar();
+    const d = await recomendarTramo(cliente, ps[desde], ps[hasta], opciones);
+    const reemplazados = tramos.slice(desde, hasta);
+    const kgOriginal = reemplazados.reduce((s, t) => s + t.recomendada.kgCO2, 0);
+    if (d.recomendada.kgCO2 >= kgOriginal) continue;
+    desvios.push({
+      desde: ps[desde].id,
+      hasta: ps[hasta].id,
+      tramosReemplazados: [desde, hasta - 1],
+      paradasOmitidas: ps.slice(desde + 1, hasta).map((p) => p.id),
+      original: {
+        km: reemplazados.reduce((s, t) => s + t.recomendada.km, 0),
+        minutos: reemplazados.reduce((s, t) => s + t.recomendada.minutos, 0),
+        kgCO2: kgOriginal,
+      },
+      recomendada: { ...d.recomendada, coordenadas: d.cambia ? d.recomendada.coordenadas : undefined },
+      ahorroKgCO2: kgOriginal - d.recomendada.kgCO2,
+    });
+    cubiertoHasta = hasta - 1;
+  }
+
+  // Totales: los tramos que no reemplaza ningún desvío, más los desvíos.
+  const cubierto = new Set();
+  for (const d of desvios) for (let t = d.tramosReemplazados[0]; t <= d.tramosReemplazados[1]; t++) cubierto.add(t);
+  const sumar = (lista, f) => lista.reduce((s, x) => s + f(x), 0);
+  const libres = tramos.filter((_, i) => !cubierto.has(i));
+  const total = (campo) => sumar(libres, (t) => t.recomendada[campo]) + sumar(desvios, (d) => d.recomendada[campo]);
+
+  const kgOriginal = sumar(tramos, (t) => t.original.kgCO2);
+  const kgRecomendada = total('kgCO2');
   return {
     hora: opciones.hora,
     original: {
-      km: tramos.reduce((s, t) => s + t.original.km, 0),
-      minutos: tramos.reduce((s, t) => s + t.original.minutos, 0),
+      km: sumar(tramos, (t) => t.original.km),
+      minutos: sumar(tramos, (t) => t.original.minutos),
       kgCO2: kgOriginal,
     },
-    recomendada: {
-      km: tramos.reduce((s, t) => s + t.recomendada.km, 0),
-      minutos: tramos.reduce((s, t) => s + t.recomendada.minutos, 0),
-      kgCO2: kgRecomendada,
-    },
+    recomendada: { km: total('km'), minutos: total('minutos'), kgCO2: kgRecomendada },
     ahorroKgCO2: kgOriginal - kgRecomendada,
     ahorroPorcentaje: kgOriginal > 0 ? (1 - kgRecomendada / kgOriginal) * 100 : 0,
     tramosCongestionados: tramos.filter((t) => t.original.congestionado).length,
-    tramosCambiados: tramos.filter((t) => t.cambia).length,
+    tramosCambiados: tramos.filter((t, i) => t.cambia && !cubierto.has(i)).length,
+    paradasOmitidas: desvios.flatMap((d) => d.paradasOmitidas),
     tramos,
+    desvios,
   };
 }
 
