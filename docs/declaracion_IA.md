@@ -391,3 +391,18 @@ Soy responsable del código y los resultados entregados. Entiendo cómo opera la
 | "Revisa si lo que hice es correcto" | Claude detectó que al editar borré las reglas de `node_modules/` del `.gitignore`; las restauré | Confirmé con `git status` que `node_modules` volvió a estar ignorado |
 
 **Responsabilidad:** Revisé y entiendo cada cambio de la limpieza. Soy responsable del contenido que entrego.
+
+---
+
+## Evaluación Sumativa U2 – Demo integrada, comparaciones y documentos de entrega (Domenica Narvaez)
+
+**Herramienta:** Claude (Anthropic)
+
+| Prompt | Para qué lo usé | Cómo validé |
+|---|---|---|
+| "Ayúdame a hacer mi parte de las diapositivas y el diálogo para la defensa" | Borrador del texto de mis diapositivas 1 y 2 y del guion del video | Revisé cada cifra contra `docs/resultados-avance.md`; las diapositivas las armé a mano en Canva |
+| "Revisa si el reparto está bien y qué falta en el repositorio" | Detectar que la ordenación y la búsqueda no se usaban juntas sobre los datos del proyecto y que faltaban las comparaciones de la ordenación | Lo confirmé buscando los imports en `server/src/index.js` y revisando `resultados.csv` |
+| "Revisa y corrige el informe y el cuadro comparativo con lo que está en el repositorio" | Borrador de `Informe_Final_ABPr_U2` y `Cuadro_Comparativo_Rendimiento_U2` a partir de los CSV | Comparé las tablas con `resultados.csv`, `resultados_busqueda.csv` y `resultados_heap.csv` |
+| (mismo pedido) | Scripts `pruebas/demoIntegrada.js` y `benchmarks/comparacionesOrdenamiento.js` | Los ejecuté: la demo da 2 340 comparaciones con secuencial y 12 con binaria para una unidad inexistente; `npm test` y `node pruebas/defensa.js` siguen aprobando |
+
+**Responsabilidad:** Entiendo el funcionamiento de los dos scripts y de cada cifra del informe. Soy responsable del contenido que entrego.
