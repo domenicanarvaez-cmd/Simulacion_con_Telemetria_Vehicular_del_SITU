@@ -1,0 +1,5 @@
+buses,hz,duracion_s,tramas_enviadas,tramas_procesadas,tramas_por_segundo,latencia_promedio_ms,heap_promedio_bytes,tramas_perdidas
+10,10,10,990,990,89.91,14.93,11040017,0
+50,10,10,4950,4950,449.82,30.57,10811487,0
+100,10,10,9900,9900,899.55,26.05,11374832,0
+200,10,10,19800,19800,1798.18,28.37,11609981,0
