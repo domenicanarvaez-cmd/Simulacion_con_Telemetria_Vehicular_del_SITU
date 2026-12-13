@@ -11,6 +11,8 @@
  *
  * Uso: node src/index.js
  */
+import { fileURLToPath } from 'node:url';
+import { dirname, join } from 'node:path';
 import { Server } from 'socket.io';
 import { BufferCircular } from './bufferCircular.js';
 import { Metricas } from './metricas.js';
@@ -23,7 +25,16 @@ import { EvaluadorRutas } from './rutas/evaluadorRutas.js';
 import { construirLinea, construirLineas } from './rutas/lineas.js';
 import { SeguimientoFlota } from './flota/seguimientoFlota.js';
 import { GestorEscenarios } from './escenarios/gestorEscenarios.js';
+import {
+  guardarEscenariosJSON,
+  cargarEscenariosJSON,
+} from './escenarios/persistenciaEscenarios.js';
 import { construirRedLoja, paradasDeRecorrido } from '../../shared/redLoja.js';
+
+const RUTA_ESCENARIOS = join(
+  dirname(fileURLToPath(import.meta.url)),
+  '../data/escenarios.json',
+);
 
 // Estructuras creadas una sola vez al iniciar.
 const red = construirRedLoja();
@@ -71,6 +82,13 @@ function cambiarRuta(i, nodos) {
 
 const escenarios = new GestorEscenarios(cambiarRuta);
 
+// Restaura escenarios y recorridos vigentes desde disco si existe un archivo guardado.
+const escenariosGuardados = cargarEscenariosJSON(RUTA_ESCENARIOS);
+if (escenariosGuardados) {
+  escenarios.importar(escenariosGuardados);
+  console.log(`[escenario] Historial restaurado desde ${RUTA_ESCENARIOS}`);
+}
+
 function evaluar() {
   ultimaEvaluacion = {
     ts: Date.now(),
@@ -88,6 +106,7 @@ function accionEscenario(socket, accion) {
       socket.emit('escenarios:error', 'No hay cambios para esta acción.');
       return;
     }
+    guardarEscenariosJSON(RUTA_ESCENARIOS, escenarios.exportar());
     evaluar();
     io.to('dashboard').emit('escenarios', escenarios.estado());
   } catch (err) {

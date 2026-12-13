@@ -17,3 +17,6 @@ Thumbs.db
 
 # Datos generados por server/src/busqueda/generarDatos.js
 *.jsonl
+
+# Datos generados por server/src/busqueda/generarDatos.js
+server/data/
