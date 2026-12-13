@@ -81,7 +81,10 @@ Una trama a la que le falte un campo, tenga un valor fuera de rango o incumpla l
 |---|---|---|
 | `red` | al conectar y en cada cambio de escenario | `nodos`, `tramos` y `lineas` (recorridos vigentes) de la red vial |
 | `escenarios` | al conectar y tras cada acción | `puedeDeshacer`, `puedeRehacer`, `historial` y `rehacer` (`lineaId`, `descripcion`, `ts`), desde el más reciente |
+| `escenarioActual` | al conectar y tras cada acción | Estado actual del escenario: `puedeDeshacer`, `puedeRehacer`, `historial` y `rehacer` |
 | `escenarios:error` | si una acción no aplica | mensaje de texto |
+| `posiciones` | scenario: `puedeDe1 s | Lista de buses: `[{ id, lat, lon, rutaId, velocidad }]` |
+| `zonas` | 1 s | Lista de zonas de congestión activas: `[{ id, nombre, lat, lon, radioM, factorVelocidad }]` |
 | `metricas` | 1 s | `ts`, `tramasPorSegundo`, `latenciaPromedio`, `latenciaMax`, `heapUsed`, `arrayBuffers`, `rss`, `tam`, `capacidad`, `perdidas`, `invalidas`, `recibidasTotal`, `unidadesActivas`, `pasadasRegistradas` |
 | `flota` | 1 s | `unidades`: `[unidadId, linea, lat, lng, velocidad]` por unidad |
 | `evaluacion` | 5 s y tras cada acción de escenario | `lineas` (indicadores actuales, ruta propuesta, diferencia, `modificada` y `original` cuando la línea cambió) y `velocidadTramos` (km/h por tramo o `null`) |
@@ -103,3 +106,4 @@ Formato de las cuatro métricas de rendimiento dentro de `metricas`:
 | `escenarios:restaurar` | `lineaId` | Vuelve al recorrido original (queda en el historial) |
 | `escenarios:deshacer` | — | Revierte el último cambio |
 | `escenarios:rehacer` | — | Vuelve a aplicar el último cambio revertido |
+| `cambiarEscenario` | `lineaId` o `{ lineaId, descripcion }` | Alias de compatibilidad para aplicar la ruta propuesta de una línea |
