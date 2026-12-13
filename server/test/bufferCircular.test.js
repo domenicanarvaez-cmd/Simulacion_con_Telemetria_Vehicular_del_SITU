@@ -13,6 +13,7 @@ function trama(n) {
   return {
     unidadId: n,
     rutaId: n % 4,
+    trayectoId: ['C1_Circuito', 'L2_Ida', 'L7_Ida', 'L10_Ida'][n % 4],
     lat: -3.99 - n / 1000,
     lng: -79.2,
     velocidad,
@@ -39,8 +40,8 @@ test('un buffer nuevo está vacío y no lleno', () => {
   assert.equal(b.verUltimo(), null);
 });
 
-test('reserva 38 bytes por posición (SRS ec. 5)', () => {
-  assert.equal(new BufferCircular(10000).bytesReservados, 380000);
+test('reserva 39 bytes por posición (SRS ec. 5)', () => {
+  assert.equal(new BufferCircular(10000).bytesReservados, 390000);
 });
 
 test('entrega las tramas en orden FIFO (RF-07)', () => {
@@ -54,7 +55,7 @@ test('entrega las tramas en orden FIFO (RF-07)', () => {
 
 test('conserva todos los campos de la trama', () => {
   const b = new BufferCircular(2);
-  const t = {unidadId: 12, rutaId: 2, lat: -3.99313, lng: -79.20422, velocidad: 0, detenido: true, ts: 1791400000000};
+  const t = {unidadId: 12, rutaId: 2, trayectoId: 'L7_Ida', lat: -3.99313, lng: -79.20422, velocidad: 0, detenido: true, ts: 1791400000000};
   b.escribir(t);
   // Se compara campo por campo: leer() devuelve exactamente los mismos valores
   assert.deepEqual({ ...b.leer() }, t);
@@ -65,6 +66,7 @@ test('verUltimo devuelve la más reciente sin retirarla', () => {
   b.escribir(trama(1));
   b.escribir(trama(2));
   assert.equal(b.verUltimo().unidadId, 2);
+  assert.equal(b.verUltimo().trayectoId, 'L7_Ida');
   // El tamaño no cambia: verUltimo no retira nada
   assert.equal(b.tamaño(), 2);
 });

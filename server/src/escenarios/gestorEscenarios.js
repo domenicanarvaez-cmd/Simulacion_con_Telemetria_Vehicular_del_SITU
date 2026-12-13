@@ -66,4 +66,50 @@ export class GestorEscenarios {
       rehacer: this.pilaRehacer.aArreglo().map(resumir),
     };
   }
+
+  /** Devuelve los comandos completos de ambas pilas (de cima a base) para persistir. */
+  exportar() {
+    return {
+      deshacer: this.pilaDeshacer.aArreglo(),
+      rehacer: this.pilaRehacer.aArreglo(),
+    };
+  }
+
+  /**
+   * Restaura las pilas desde un objeto guardado y aplica los recorridos vigentes.
+   * @param {{ deshacer?: object[], rehacer?: object[] } | null} datos
+   */
+  importar(datos) {
+    if (!datos) return;
+    this.pilaDeshacer.vaciar();
+    this.pilaRehacer.vaciar();
+
+    // Se insertan desde la base hasta la cima para conservar el orden LIFO
+    const pilaDesc = [...(datos.deshacer ?? [])].reverse();
+    for (const cmd of pilaDesc) {
+      this.pilaDeshacer.push({
+        ...cmd,
+        anterior: [...cmd.anterior],
+        nuevo: [...cmd.nuevo],
+      });
+    }
+
+    const pilaReh = [...(datos.rehacer ?? [])].reverse();
+    for (const cmd of pilaReh) {
+      this.pilaRehacer.push({
+        ...cmd,
+        anterior: [...cmd.anterior],
+        nuevo: [...cmd.nuevo],
+      });
+    }
+
+    // Reconstruye el último recorrido vigente de cada línea afectada en deshacer
+    const ultimosPorLinea = new Map();
+    for (const cmd of pilaDesc) {
+      ultimosPorLinea.set(cmd.lineaId, cmd.nuevo);
+    }
+    for (const [lineaId, nodos] of ultimosPorLinea.entries()) {
+      this.cambiarRuta(lineaId, nodos);
+    }
+  }
 }

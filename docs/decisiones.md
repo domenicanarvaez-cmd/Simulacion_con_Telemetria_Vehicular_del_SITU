@@ -7,7 +7,7 @@ Decisiones que el SRS dejó abiertas, cerradas para la implementación.
 | D1 | Política de desbordamiento (RF-04) | **Sobrescribir la trama más antigua** y sumar 1 a `perdidas` | En monitoreo en tiempo real solo interesan los datos recientes (SRS, suposición 4). |
 | D2 | Consumidor del buffer (`leer()`) | Un temporizador en el servidor que drena el buffer **cada 100 ms** | El tiempo de espera en el buffer forma parte de la latencia; con 100 ms se cumple RNF-04 (< 200 ms). |
 | D3 | Emisión de métricas | Cada **1 000 ms** a la sala `dashboard` | Valor del SRS (Tabla 8). Solo se crea un objeto por segundo. |
-| D4 | Almacenamiento de la trama | Arreglos paralelos: 1 `Uint32Array` + 2 `Uint8Array` + 4 `Float64Array` = **38 bytes/posición** | SRS §4.3. Evita un objeto por trama (RNF-07). |
+| D4 | Almacenamiento de la trama | Arreglos paralelos: 1 `Uint32Array` + 3 `Uint8Array` + 4 `Float64Array` = **39 bytes/posición** | SRS §4.3. Evita un objeto por trama (RNF-07). |
 | D5 | Salida de `leer()` y `verUltimo()` | Objetos de salida **reutilizables** (uno por método) | No se genera basura al leer. Quien lee copia los valores si quiere conservarlos. |
 | D6 | Validación | Trama inválida se descarta y se cuenta; `try/catch` en todo el camino | RNF-06. |
 | D7 | Tope de velocidad en validación | 120 km/h | El límite legal del bus urbano es 40 km/h (50 moderado); solo se descartan errores claros del GPS. |

@@ -2,7 +2,7 @@
  * Métricas de rendimiento del servidor (RF-11).
  *
  *   Latencia    L = t_consumo − t_emisión
- *   Throughput  λ = tramas recibidas / Δt
+ *   Throughput  λ = tramas procesadas / Δt
  *   Memoria     process.memoryUsage()
  *
  * Los acumuladores son números: registrar una trama no crea objetos. Solo se
@@ -51,7 +51,7 @@ export class Metricas {
 
     const datos = {
       ts: Date.now(),
-      tramasPorSegundo: Math.round(this._recibidasIntervalo / dt),
+      tramasPorSegundo: Math.round(this._consumidasIntervalo / dt),
       latenciaPromedio: Number(latenciaPromedio.toFixed(2)),
       latenciaMax: this._latenciaMax,
       heapUsed: mem.heapUsed,

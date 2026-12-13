@@ -312,6 +312,7 @@ socket.once('connect', () => {
       }
         socket.emit('telemetria', {
         unidadId: i + 1,
+        trayectoId: trayectoDe(i).id,
         rutaId: RUTA_ID_CONTRATO[LINEAS[lineaIdx[i]].id] ?? 0,
         lat: lat[i],
         lng: lng[i],

@@ -38,14 +38,19 @@ export const config = {
   },
 
   /**
-   * Factores para estimar combustible y emisiones (RNF-10).
-   * PROVISIONALES: reemplazar consumoLporKm y consumoRalentiLporH con los
-   * datos del Consorcio y citar la fuente de cada valor en el informe.
+   * Factores para estimar combustible y emisiones (RNF-10, RUT-7).
+   * Fuentes y cálculos en docs/emisiones.md. Si el Consorcio entrega datos
+   * propios de consumo, reemplazar consumoLporKm y consumoRalentiLporH.
+   * Factores directos que resultan (emisiones.js → factoresEmision):
+   *   factor_km ≈ 1,31 kg CO₂/km · factor_ralentí ≈ 0,165 kg CO₂/min
    */
   factores: {
-    consumoLporKm: num('CONSUMO_L_KM', 0.40),
-    consumoRalentiLporH: num('RALENTI_L_H', 2.5),
-    factorKgCO2porL: num('FACTOR_CO2', 2.68),
+    /** Bus urbano diésel: 4,86 millas/galón (NREL, 2022) → 0,484 L/km. */
+    consumoLporKm: num('CONSUMO_L_KM', 0.484),
+    /** Bus urbano diésel en ralentí: 0,97 gal/h (Argonne/DOE) → 3,67 L/h. */
+    consumoRalentiLporH: num('RALENTI_L_H', 3.67),
+    /** Diésel: 10,21 kg CO₂/galón (EPA, 2024) → 2,697 kg CO₂/L. */
+    factorKgCO2porL: num('FACTOR_CO2', 2.697),
     velocidadReferenciaKmh: num('VEL_REFERENCIA', 25),
   },
 

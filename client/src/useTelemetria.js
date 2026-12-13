@@ -32,6 +32,7 @@ export function useTelemetria() {
     socket.on('posiciones', setFlota);
     socket.on('evaluacion', setEvaluacion);
     socket.on('escenarios', (e) => { setEscenarios(e); setErrorEscenario(null); });
+    socket.on('escenarioActual', (e) => { setEscenarios(e); setErrorEscenario(null); });
     socket.on('escenarios:error', setErrorEscenario);
     socket.on('metricas', (m) => {
       // Latencia de extremo a extremo: emisión del resumen → recepción en la interfaz.

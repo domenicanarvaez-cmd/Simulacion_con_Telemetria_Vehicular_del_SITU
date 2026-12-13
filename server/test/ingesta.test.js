@@ -17,6 +17,7 @@ function metricasFalsas() {
 const trama = (id, ts) => ({
   unidadId: id,
   rutaId: 1,
+  trayectoId: 'L2_Ida',
   lat: -3.99,
   lng: -79.2,
   velocidad: 20,
@@ -41,13 +42,17 @@ test('el consumidor usa el reloj inyectado para la latencia', () => {
   const buffer = new BufferCircular(10);
   const metricas = metricasFalsas();
   const vistas = [];
-  const flota = { procesar: (id) => { vistas.push(id); return true; } };
+  const flota = { procesar: (...args) => { vistas.push(args); return true; } };
   // Reloj fijo: la latencia esperada se conoce de antemano.
   const consumir = crearConsumidor({ buffer, metricas, flota, reloj: () => 5000 });
   buffer.escribir(trama(1, 4900));
   buffer.escribir(trama(2, 4950));
   assert.equal(consumir(), 2);
   assert.deepEqual(metricas.latencias, [100, 50]);
-  assert.deepEqual(vistas, [1, 2]);
+  assert.deepEqual(vistas.map(args => args[0]), [1, 2]);
+  assert.deepEqual(
+    vistas.map(args => [args[5], args[6], args[7]]),
+    [[1, 'L2_Ida', false], [1, 'L2_Ida', false]]
+  );
   assert.equal(consumir(), 0);
 });

@@ -208,4 +208,4 @@ telemetria-situ/
 - La red vial es una cuadrícula de prueba del centro de Loja (`shared/redLoja.js`); se reemplazará por la red de OpenStreetMap y el trazado real de las líneas.
 - Los factores de consumo de combustible son provisionales (`server/src/config.js`) hasta contar con los datos del Consorcio.
 - Dijkstra minimiza solo el tiempo; una ruta más rápida puede ser más larga y emitir más CO₂.
-- El historial de escenarios vive en memoria: se pierde al reiniciar el servidor.
+- Los escenarios aplicados y su historial permanecen en disco

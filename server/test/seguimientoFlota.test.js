@@ -4,6 +4,7 @@ import { Grafo } from '../src/rutas/grafo.js';
 import { AcumuladorTramos } from '../src/rutas/acumuladorTramos.js';
 import { construirLineas } from '../src/rutas/lineas.js';
 import { SeguimientoFlota } from '../src/flota/seguimientoFlota.js';
+import { AsignadorTramos } from '../src/flota/asignadorTramos.js';
 
 /** Línea recta de tres nodos separados ≈ 111 m (0,001° de latitud). */
 function escenario() {
@@ -46,4 +47,37 @@ test('reiniciarLinea vuelve a ubicar las unidades con la siguiente trama', () =>
   flota.procesar(1, -3.998, -79.2, 0, 2000);
   assert.equal(flota.unidadesActivas, 1);
   assert.equal(flota.nodoOrigen[0].nodoId, 2);
+});
+
+test('con asignador, guarda el tramo actual de cada bus en su ruta real (RUT-6)', () => {
+  const { g, acc } = escenario();
+  const lineas = construirLineas(g, [{ id: 0, nombre: 'L', color: '#000', nodos: [0, 1, 2], paradas: [0, 2] }]);
+  const p = (lat) => ({ lat, lng: -79.2 });
+  const redReal = {
+    tramos: [
+      { id: 0, a: 'P-1', b: 'P-2', km: 0.111, coordenadas: [p(-4), p(-3.999)] },
+      { id: 1, a: 'P-2', b: 'P-3', km: 0.111, coordenadas: [p(-3.999), p(-3.998)] },
+    ],
+    lineas: [{ id: 0, nombre: 'L2_Ida', nodos: ['P-1', 'P-2', 'P-3'] }],
+  };
+  const asignador = new AsignadorTramos(redReal, { maxUnidades: 10 });
+  const flota = new SeguimientoFlota(g, lineas, acc, { maxUnidades: 10, umbralLlegadaM: 20 }, asignador);
+
+  flota.procesar(1, -3.9995, -79.2, 10, 1000, 1, 'L2_Ida');
+  flota.procesar(2, -3.9985, -79.2, 10, 1000, 1, 'L2_Ida');
+  assert.equal(flota.tramoActual(1).b, 'P-2');
+  assert.equal(flota.tramoActual(2).a, 'P-2');
+  // El bus 1 avanza y pasa al tramo siguiente.
+  flota.procesar(1, -3.9984, -79.2, 10, 2000, 1, 'L2_Ida');
+  assert.equal(flota.tramoActual(1).tramoId, 1);
+  // Sin trayecto no se asigna tramo.
+  flota.procesar(3, -3.9995, -79.2, 10, 1000, 1);
+  assert.equal(flota.tramoActual(3), null);
+});
+
+test('sin asignador, tramoActual devuelve null y la flota funciona igual', () => {
+  const { flota } = escenario();
+  flota.procesar(1, -4, -79.2, 0, 1000, 1, 'L2_Ida');
+  assert.equal(flota.tramoActual(1), null);
+  assert.equal(flota.unidadesActivas, 1);
 });
