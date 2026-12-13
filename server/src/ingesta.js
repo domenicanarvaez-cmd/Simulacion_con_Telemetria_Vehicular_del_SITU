@@ -33,7 +33,7 @@ export function crearProcesador({ buffer, metricas, validar }) {
  * @param {{
  *   buffer: {leer():object|null},
  *   metricas: {registrarConsumo(ts:number, ahora:number):void},
- *   flota: {procesar(id:number, lat:number, lng:number, v:number, ts:number, rutaId?:string):boolean},
+ *   flota: {procesar(id:number, lat:number, lng:number, v:number, ts:number, rutaId?:string, trayectoId?:string):boolean},
  *   reloj: () => number
  * }} dependencias
  * @returns {() => number} Función que consume lo pendiente y devuelve cuántas tramas procesó.
@@ -44,7 +44,7 @@ export function crearConsumidor({ buffer, metricas, flota, reloj }) {
     let procesadas = 0;
     for (let t = buffer.leer(); t !== null; t = buffer.leer()) {
       metricas.registrarConsumo(t.ts, ahora);
-      flota.procesar(t.unidadId, t.lat, t.lng, t.velocidad, t.ts, t.rutaId);
+      flota.procesar(t.unidadId, t.lat, t.lng, t.velocidad, t.ts, t.rutaId, t.trayectoId);
       procesadas++;
     }
     return procesadas;
