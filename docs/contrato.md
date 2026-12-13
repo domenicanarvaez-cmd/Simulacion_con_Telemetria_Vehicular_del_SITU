@@ -87,6 +87,8 @@ Una trama a la que le falte un campo, tenga un valor fuera de rango o incumpla l
 | `zonas` | 1 s | Lista de zonas de congestión activas: `[{ id, nombre, lat, lon, radioM, factorVelocidad }]` |
 | `metricas` | 1 s | `ts`, `tramasPorSegundo`, `latenciaPromedio`, `latenciaMax`, `heapUsed`, `arrayBuffers`, `rss`, `tam`, `capacidad`, `perdidas`, `invalidas`, `recibidasTotal`, `unidadesActivas`, `pasadasRegistradas` |
 | `flota` | 1 s | `unidades`: `[unidadId, linea, lat, lng, velocidad]` por unidad |
+| `recomendacion` | en respuesta a `recomendacion:pedir` (RUT-8) | `trayectoId`, `hora`, `original` y `recomendada` (`km`, `minutos`, `kgCO2`), `ahorroKgCO2`, `ahorroPorcentaje`, `tramosCongestionados`, `tramosCambiados`, `tramos` (por tramo: `a`, `b`, `original`, `recomendada` con `coordenadas` si cambia, `cambia`, `ahorroKgCO2`), `desvios` (`desde`, `hasta`, `paradasOmitidas`, `original`, `recomendada` con `coordenadas`, `ahorroKgCO2`) y `paradasOmitidas` |
+| `recomendacion:error` | si el trayecto no existe u OSRM falla | mensaje de texto |
 | `evaluacion` | 5 s y tras cada acción de escenario | `lineas` (indicadores actuales, ruta propuesta, diferencia, `modificada` y `original` cuando la línea cambió) y `velocidadTramos` (km/h por tramo o `null`) |
 
 Formato de las cuatro métricas de rendimiento dentro de `metricas`:
@@ -106,4 +108,5 @@ Formato de las cuatro métricas de rendimiento dentro de `metricas`:
 | `escenarios:restaurar` | `lineaId` | Vuelve al recorrido original (queda en el historial) |
 | `escenarios:deshacer` | — | Revierte el último cambio |
 | `escenarios:rehacer` | — | Vuelve a aplicar el último cambio revertido |
+| `recomendacion:pedir` | `{ trayectoId, hora? }`, p. ej. `{ trayectoId: 'L2_Ida', hora: 7.5 }` | Calcula la ruta de menor emisión del trayecto (RUT-8); sin `hora` usa la hora actual. Responde con `recomendacion` |
 | `cambiarEscenario` | `lineaId` o `{ lineaId, descripcion }` | Alias de compatibilidad para aplicar la ruta propuesta de una línea |
