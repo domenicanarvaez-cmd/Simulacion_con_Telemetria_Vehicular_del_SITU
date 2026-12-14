@@ -30,6 +30,11 @@ import {
   cargarEscenariosJSON,
 } from './escenarios/persistenciaEscenarios.js';
 import { construirRedLoja, paradasDeRecorrido } from '../../shared/redLoja.js';
+import { LISTA_RUTAS_SITU } from '../../shared/rutasSitu.js';
+import { ClienteOSRM } from './rutas/clienteOSRM.js';
+import { paradasDeTrayecto } from './rutas/tramosOSRM.js';
+import { recomendarRuta } from './rutas/rutaMenorEmision.js';
+import { ZONAS_CONGESTION } from '../../shared/zonasCongestion.js';
 
 const RUTA_ESCENARIOS = join(
   dirname(fileURLToPath(import.meta.url)),
@@ -51,6 +56,22 @@ const consumir = crearConsumidor({ buffer, metricas, flota, reloj: Date.now });
 
 // Recorridos originales, para comparar contra los escenarios aplicados.
 const recorridosOriginales = red.lineas.map((l) => [...l.nodos]);
+
+/** Zonas cuyo horario pico está activo en este momento. */
+function zonasActivasAhora() {
+  const ahora = new Date();
+  const hora = ahora.getHours() + ahora.getMinutes() / 60;
+  return ZONAS_CONGESTION
+    .filter((zona) => zona.horarios.some(([inicio, fin]) => hora >= inicio && hora <= fin))
+    .map((zona) => ({
+      id: zona.id,
+      nombre: zona.nombre,
+      lat: zona.area.lat,
+      lon: zona.area.lon,
+      radioM: zona.area.radioM,
+      factorVelocidad: zona.factorVelocidad,
+    }));
+}
 
 // Datos estáticos de la red para dibujar el mapa (sin el factor de congestión).
 const redPublica = {
@@ -87,6 +108,47 @@ const escenariosGuardados = cargarEscenariosJSON(RUTA_ESCENARIOS);
 if (escenariosGuardados) {
   escenarios.importar(escenariosGuardados);
   console.log(`[escenario] Historial restaurado desde ${RUTA_ESCENARIOS}`);
+}
+
+// Ruta de menor emisión por trayecto real del SITU (RUT-8, para DASH-8).
+const clienteOSRM = new ClienteOSRM();
+/** Recomendaciones ya calculadas por "trayecto@hora", para no repetir peticiones a OSRM. */
+const recomendaciones = new Map();
+
+/** Busca un trayecto real por su id, por ejemplo "L2_Ida". */
+function trayectoPorId(trayectoId) {
+  const clave = String(trayectoId).toUpperCase();
+  for (const ruta of LISTA_RUTAS_SITU) {
+    for (const t of Object.values(ruta.trayectos)) if (String(t.id).toUpperCase() === clave) return t;
+  }
+  return null;
+}
+
+/**
+ * Calcula (o toma de la caché) la ruta recomendada de un trayecto y la envía
+ * al socket que la pidió. Hora por defecto: la hora actual.
+ */
+async function enviarRecomendacion(socket, { trayectoId, hora } = {}) {
+  const trayecto = trayectoPorId(trayectoId);
+  if (!trayecto || trayecto.paradas.length < 2) {
+    socket.emit('recomendacion:error', `Trayecto inexistente o sin paradas: ${trayectoId}`);
+    return;
+  }
+  const ahora = new Date();
+  const h = Number.isFinite(hora) ? hora : ahora.getHours() + ahora.getMinutes() / 60;
+  const clave = `${trayecto.id}@${Math.floor(h * 2) / 2}`; // misma media hora = mismo resultado
+  if (!recomendaciones.has(clave)) {
+    // Se guarda la promesa: si dos dashboards piden lo mismo a la vez, OSRM se consulta una vez.
+    recomendaciones.set(clave, recomendarRuta(clienteOSRM, paradasDeTrayecto(trayecto), { hora: h }));
+  }
+  try {
+    const resultado = await recomendaciones.get(clave);
+    socket.emit('recomendacion', { trayectoId: trayecto.id, ...resultado });
+  } catch (err) {
+    recomendaciones.delete(clave); // permite reintentar si OSRM falló
+    console.error('[error] recomendación:', err.message);
+    socket.emit('recomendacion:error', err.message);
+  }
 }
 
 function evaluar() {
@@ -150,6 +212,7 @@ io.on('connection', (socket) => {
     }));
     socket.on('escenarios:deshacer', () => accionEscenario(socket, () => escenarios.deshacer()));
     socket.on('escenarios:rehacer', () => accionEscenario(socket, () => escenarios.rehacer()));
+    socket.on('recomendacion:pedir', (pedido) => enviarRecomendacion(socket, pedido));
   }
 
   // Alias requeridos por ESC-4 (compatibilidad con DASH-7)
@@ -216,7 +279,10 @@ setInterval(() => {
     datos.unidadesActivas = flota.unidadesActivas;
     datos.pasadasRegistradas = acumulador.totalPasadas();
     io.to('dashboard').emit('metricas', datos);
-    io.to('dashboard').emit('posiciones', flota.instantanea());
+    const instantanea = flota.instantanea();
+    io.to('dashboard').emit('flota', instantanea);
+    io.to('dashboard').emit('posiciones', instantanea);
+    io.to('dashboard').emit('zonas', zonasActivasAhora());
 
     console.log(
       `[métricas] λ=${datos.tramasPorSegundo} tramas/s · L=${datos.latenciaPromedio} ms · ` +

@@ -64,4 +64,22 @@ export const config = {
     /** Pasadas mínimas para evaluar un tramo; con menos, el promedio no es confiable. */
     pasadasMinimas: num('PASADAS_MINIMAS', 3),
   },
+
+  /**
+   * Rutas alternativas de menor emisión (RUT-8).
+   */
+  alternativas: {
+    /** Detención fija al llegar a la parada (min). El simulador espera 5-12 s. */
+    minutosEnParada: num('MINUTOS_EN_PARADA', 0.15),
+    /** Pausa entre peticiones a OSRM (ms); el servidor público admite pocas por segundo. */
+    pausaMs: num('PAUSA_OSRM_MS', 1100),
+    /**
+     * Largo del desvío alrededor de un tramo congestionado: desde la parada
+     * anterior hasta esta cantidad de paradas después del inicio del tramo.
+     * 2 = se omiten como máximo 2 paradas.
+     */
+    paradasDespues: num('PARADAS_DESVIO', 2),
+    /** Metros dentro de zonas congestionadas que un desvío debe evitar para aceptarse. */
+    congestionEvitadaMinimaM: num('CONGESTION_EVITADA_M', 100),
+  },
 };

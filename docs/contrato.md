@@ -81,9 +81,14 @@ Una trama a la que le falte un campo, tenga un valor fuera de rango o incumpla l
 |---|---|---|
 | `red` | al conectar y en cada cambio de escenario | `nodos`, `tramos` y `lineas` (recorridos vigentes) de la red vial |
 | `escenarios` | al conectar y tras cada acción | `puedeDeshacer`, `puedeRehacer`, `historial` y `rehacer` (`lineaId`, `descripcion`, `ts`), desde el más reciente |
+| `escenarioActual` | al conectar y tras cada acción | Estado actual del escenario: `puedeDeshacer`, `puedeRehacer`, `historial` y `rehacer` |
 | `escenarios:error` | si una acción no aplica | mensaje de texto |
+| `posiciones` | 1 s | Instantánea de la flota: `unidades` contiene tuplas `[unidadId, rutaId, lat, lng, velocidad, detenido]` por unidad |
+| `flota` | 1 s | Alias de compatibilidad con la misma instantánea `{ unidades }` enviada en `posiciones` |
+| `zonas` | 1 s | Lista de zonas de congestión activas: `[{ id, nombre, lat, lon, radioM, factorVelocidad }]` |
 | `metricas` | 1 s | `ts`, `tramasPorSegundo`, `latenciaPromedio`, `latenciaMax`, `heapUsed`, `arrayBuffers`, `rss`, `tam`, `capacidad`, `perdidas`, `invalidas`, `recibidasTotal`, `unidadesActivas`, `pasadasRegistradas` |
-| `posiciones` | 1 s | `unidades`: `[unidadId, rutaId, lat, lng, velocidad, detenido]` por unidad |
+| `recomendacion` | en respuesta a `recomendacion:pedir` (RUT-8) | `trayectoId`, `hora`, `original` y `recomendada` (`km`, `minutos`, `kgCO2`), `ahorroKgCO2`, `ahorroPorcentaje`, `tramosCongestionados`, `tramosCambiados`, `tramos`, `desvios` y `paradasOmitidas |
+| `recomendacion:error` | si el trayecto no existe u OSRM falla | mensaje de texto |
 | `evaluacion` | 5 s y tras cada acción de escenario | `lineas` (indicadores actuales, ruta propuesta, diferencia, `modificada` y `original` cuando la línea cambió) y `velocidadTramos` (km/h por tramo o `null`) |
 
 Formato de las cuatro métricas de rendimiento dentro de `metricas`:
@@ -103,3 +108,5 @@ Formato de las cuatro métricas de rendimiento dentro de `metricas`:
 | `escenarios:restaurar` | `lineaId` | Vuelve al recorrido original (queda en el historial) |
 | `escenarios:deshacer` | — | Revierte el último cambio |
 | `escenarios:rehacer` | — | Vuelve a aplicar el último cambio revertido |
+| `recomendacion:pedir` | `{ trayectoId, hora? }`, p. ej. `{ trayectoId: 'L2_Ida', hora: 7.5 }` | Calcula la ruta de menor emisión del trayecto (RUT-8); sin `hora` usa la hora actual. Responde con `recomendacion` |
+| `cambiarEscenario` | `lineaId` o `{ lineaId, descripcion }` | Alias de compatibilidad para aplicar la ruta propuesta de una línea |
