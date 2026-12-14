@@ -83,11 +83,11 @@ Una trama a la que le falte un campo, tenga un valor fuera de rango o incumpla l
 | `escenarios` | al conectar y tras cada acción | `puedeDeshacer`, `puedeRehacer`, `historial` y `rehacer` (`lineaId`, `descripcion`, `ts`), desde el más reciente |
 | `escenarioActual` | al conectar y tras cada acción | Estado actual del escenario: `puedeDeshacer`, `puedeRehacer`, `historial` y `rehacer` |
 | `escenarios:error` | si una acción no aplica | mensaje de texto |
-| `posiciones` | scenario: `puedeDe1 s | Lista de buses: `[{ id, lat, lon, rutaId, velocidad }]` |
+| `posiciones` | 1 s | Instantánea de la flota: `unidades` contiene tuplas `[unidadId, rutaId, lat, lng, velocidad, detenido]` por unidad |
+| `flota` | 1 s | Alias de compatibilidad con la misma instantánea `{ unidades }` enviada en `posiciones` |
 | `zonas` | 1 s | Lista de zonas de congestión activas: `[{ id, nombre, lat, lon, radioM, factorVelocidad }]` |
 | `metricas` | 1 s | `ts`, `tramasPorSegundo`, `latenciaPromedio`, `latenciaMax`, `heapUsed`, `arrayBuffers`, `rss`, `tam`, `capacidad`, `perdidas`, `invalidas`, `recibidasTotal`, `unidadesActivas`, `pasadasRegistradas` |
-| `flota` | 1 s | `unidades`: `[unidadId, linea, lat, lng, velocidad]` por unidad |
-| `recomendacion` | en respuesta a `recomendacion:pedir` (RUT-8) | `trayectoId`, `hora`, `original` y `recomendada` (`km`, `minutos`, `kgCO2`), `ahorroKgCO2`, `ahorroPorcentaje`, `tramosCongestionados`, `tramosCambiados`, `tramos` (por tramo: `a`, `b`, `original`, `recomendada` con `coordenadas` si cambia, `cambia`, `ahorroKgCO2`), `desvios` (`desde`, `hasta`, `paradasOmitidas`, `original`, `recomendada` con `coordenadas`, `ahorroKgCO2`) y `paradasOmitidas` |
+| `recomendacion` | en respuesta a `recomendacion:pedir` (RUT-8) | `trayectoId`, `hora`, `original` y `recomendada` (`km`, `minutos`, `kgCO2`), `ahorroKgCO2`, `ahorroPorcentaje`, `tramosCongestionados`, `tramosCambiados`, `tramos`, `desvios` y `paradasOmitidas |
 | `recomendacion:error` | si el trayecto no existe u OSRM falla | mensaje de texto |
 | `evaluacion` | 5 s y tras cada acción de escenario | `lineas` (indicadores actuales, ruta propuesta, diferencia, `modificada` y `original` cuando la línea cambió) y `velocidadTramos` (km/h por tramo o `null`) |
 

@@ -13,6 +13,7 @@ import {
   Polyline,
   Polygon,
   CircleMarker,
+  Popup,
   Tooltip,
   useMap
 } from 'react-leaflet';
@@ -35,10 +36,12 @@ const PALETA = [
   '#283593'
 ];
 
-const COLOR_BUS_POR_RUTA = {
-  L2: '#D32F2F',
-  L7: '#1565C0',
-  L10: '#2E7D32'
+const NOMBRES_RUTAS_SIMULADAS = {
+  0: 'C1',
+  1: 'L2',
+  2: 'L7',
+  3: 'L10'
+
 };
 
 function obtenerIdRelacion(feature) {
@@ -118,8 +121,7 @@ export default function Mapa({ flota = null }) {
   }, []);
 
  // Indice de IDś de rutas para filtrar y asignar colores a buses
- const RUTAS_POR_INDICE = LISTA_RUTAS_SITU.map(r => r.id.toUpperCase());
-const COLOR_BUS_POR_RUTA = Object.fromEntries(
+ const COLOR_BUS_POR_RUTA = Object.fromEntries(
   LISTA_RUTAS_SITU.map(r => [r.id.toUpperCase(), r.color])
 );
 
@@ -136,15 +138,15 @@ const COLOR_BUS_POR_RUTA = Object.fromEntries(
       .map((u, idx) => {
         // Caso 1: Formato tupla compacto del servidor [unidadId, lineaIdx, lat, lng, velocidad]
         if (Array.isArray(u) && u.length >= 5) {
-          const [id, lineaIdx, lat, lng, velocidad] = u;
+          const [id, rutaCodigo, lat, lng, velocidad, detenido] = u;
           return {
             id: id ?? idx + 1,
-            rutaId: RUTAS_POR_INDICE[lineaIdx] || `L${lineaIdx}`,
+            rutaId: NOMBRES_RUTAS_SIMULADAS[rutaCodigo] ?? `Ruta ${rutaCodigo}`,
             trayectoId: '',
             lat: Number(lat),
             lng: Number(lng),
             velocidad: Number(velocidad ?? 0),
-            detenido: Number(velocidad ?? 0) < 1,
+            detenido: typeof detenido === 'boolean' ? detenido : Number(velocidad ?? 0) < 1,
             zona: null
           };
         }
@@ -484,32 +486,39 @@ const COLOR_BUS_POR_RUTA = Object.fromEntries(
               ))}
             </>
           )}
-
-          {/* Capa dinámica: Unidades del SITU simuladas en tiempo real */}
+          {/* Buses en movimiento en tiempo real */}
           {mostrarBuses && unidadesActivas.map(bus => {
             const colorRelleno = bus.detenido
-              ? '#F59E0B'
+              ? '#D32F2F'
               : COLOR_BUS_POR_RUTA[bus.rutaId] || '#10B981';
 
             return (
               <CircleMarker
                 key={`bus-${bus.id}`}
                 center={[bus.lat, bus.lng]}
-                radius={8}
+                radius={9}
                 pathOptions={{
-                  color: '#111827',
-                  weight: 2.5,
+                  color: '#ffffff',
+                  weight: 2,
                   fillColor: colorRelleno,
                   fillOpacity: 1
                 }}
               >
                 <Tooltip direction="top" offset={[0, -8]}>
                   <strong>Unidad #{bus.id}</strong>
-                  {bus.rutaId && <div>Línea: {bus.rutaId} {bus.trayectoId ? `(${bus.trayectoId})` : ''}</div>}
-                  <div>Estado: {bus.detenido ? 'Detenido (parada/semáforo)' : 'En movimiento'}</div>
+                  <div>Ruta: {bus.rutaId}</div>
                   <div>Velocidad: {bus.velocidad.toFixed(1)} km/h</div>
+                  <div>Estado: {bus.detenido ? 'Detenido' : 'En movimiento'}</div>
+                  {bus.trayectoId && <div>Trayecto: {bus.trayectoId}</div>}
                   {bus.zona && <div>Congestión: {bus.zona}</div>}
                 </Tooltip>
+                <Popup>
+                  <strong>Bus {bus.id}</strong>
+                  <div>Ruta: {bus.rutaId}</div>
+                  <div>Velocidad: {bus.velocidad.toFixed(1)} km/h</div>
+                  <div>Estado: {bus.detenido ? 'Detenido' : 'En movimiento'}</div>
+                  {bus.trayectoId && <div>Trayecto: {bus.trayectoId}</div>}
+                </Popup>
               </CircleMarker>
             );
           })}
@@ -530,7 +539,7 @@ const COLOR_BUS_POR_RUTA = Object.fromEntries(
         <div className="leyenda-ruta">
           <span
             className="leyenda-ruta-muestra"
-            style={{ backgroundColor: '#F59E0B', borderColor: '#111827', borderRadius: '50%' }}
+            style={{ backgroundColor: '#D32F2F', borderColor: '#ffffff', borderRadius: '50%' }}
           />
           <span>Bus detenido</span>
         </div>

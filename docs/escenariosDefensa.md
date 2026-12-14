@@ -71,7 +71,7 @@ ESTADO INICIAL (Todas las líneas con su recorrido original R0)
 
 
 
-**Flujo de comunicación en tiempo**  
+**Flujo de comunicación en tiempo**
 ```text
 real (Dashboard ↔ Servidor ↔ Simulador)
 Dashboard (React)                   Servidor (Node + Socket.IO)              Simulador
@@ -85,7 +85,7 @@ Dashboard (React)                   Servidor (Node + Socket.IO)              Sim
          │                                        │── emit('rutas', nuevoRecorrido)▶│ (Reubica buses)
          │◀── emit('escenarios' /                 │                                │
          │         'escenarioActual', estado) ────│                                │
-         │◀── emit('red', redPublica) ────────────│        
+         │◀── emit('red', redPublica) ────────────│
                                  │
 
 ```

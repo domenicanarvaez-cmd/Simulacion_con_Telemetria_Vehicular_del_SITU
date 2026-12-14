@@ -57,18 +57,6 @@ const consumir = crearConsumidor({ buffer, metricas, flota, reloj: Date.now });
 // Recorridos originales, para comparar contra los escenarios aplicados.
 const recorridosOriginales = red.lineas.map((l) => [...l.nodos]);
 
-/** Lista de posiciones para el evento `posiciones`. */
-function posicionesActuales() {
-  const { unidades } = flota.instantanea();
-  return unidades.map(([id, rutaId, lat, lon, velocidad]) => ({
-    id,
-    lat,
-    lon,
-    rutaId,
-    velocidad,
-  }));
-}
-
 /** Zonas cuyo horario pico está activo en este momento. */
 function zonasActivasAhora() {
   const ahora = new Date();
@@ -291,8 +279,9 @@ setInterval(() => {
     datos.unidadesActivas = flota.unidadesActivas;
     datos.pasadasRegistradas = acumulador.totalPasadas();
     io.to('dashboard').emit('metricas', datos);
-    io.to('dashboard').emit('flota', flota.instantanea());
-    io.to('dashboard').emit('posiciones', posicionesActuales());
+    const instantanea = flota.instantanea();
+    io.to('dashboard').emit('flota', instantanea);
+    io.to('dashboard').emit('posiciones', instantanea);
     io.to('dashboard').emit('zonas', zonasActivasAhora());
 
     console.log(
