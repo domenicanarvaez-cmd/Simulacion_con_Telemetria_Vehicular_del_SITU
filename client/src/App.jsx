@@ -38,6 +38,18 @@ export default function App() {
           ]}
         />
         <GraficoSerie
+          titulo="Tramas por segundo"
+          unidad="tramas/s"
+          historial={historial}
+          series={[
+            {
+              etiqueta: 'Tramas procesadas',
+              valor: (p) => p.tramasPorSegundo,
+              color: '#00838F'
+            },
+          ]}
+        />
+        <GraficoSerie
           titulo="Memoria del proceso"
           unidad="MiB"
           historial={historial}
