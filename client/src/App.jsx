@@ -5,12 +5,14 @@ import GraficoSerie from './componentes/GraficoSerie.jsx';
 import Mapa from './componentes/Mapa.jsx';
 import TablaEvaluacion from './componentes/TablaEvaluacion.jsx';
 import PanelEscenarios from './componentes/PanelEscenarios.jsx';
+import ComparacionEmisiones from './componentes/ComparacionEmisiones.jsx';
 
 const MiB = (b) => b / 1048576;
 
 export default function App() {
   const {conectado, red, metricas, historial, flota, zonas, evaluacion, escenarios, errorEscenario, enviar} = useTelemetria();
   const [seleccionada, setSeleccionada] = useState(null);
+  const lineaComparacion = evaluacion?.lineas?.find((l) => l.id === seleccionada) ?? null;
 
   return (
     <div className="app">
@@ -25,7 +27,7 @@ export default function App() {
       <Indicadores m={metricas} />
 
       {/* Mapa geográfico real de Loja con OpenStreetMap */}
-      <Mapa flota={flota} zonas={zonas} />
+      <Mapa flota={flota} zonas={zonas} red={red} comparacion={lineaComparacion} />
 
       <main className="cuerpo">
         <GraficoSerie
@@ -59,6 +61,8 @@ export default function App() {
           ]}
         />
       </main>
+
+      <ComparacionEmisiones linea={lineaComparacion} />
 
       <TablaEvaluacion
         evaluacion={evaluacion}
