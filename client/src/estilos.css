@@ -165,3 +165,43 @@ tr.fila-original td { color: #5a616b; font-style: italic; background: #f7f8fa; }
   border-radius: 6px;
   font-size: 0.85rem;
 }
+
+
+/* DASH-7: selector e identificación del escenario actual */
+.selector-escenario {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 14px 0;
+}
+
+.selector-escenario label {
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.selector-escenario-controles {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.selector-escenario select {
+  min-width: 240px;
+  max-width: 100%;
+  padding: 8px 10px;
+  border: 1px solid #cbd5e1;
+  border-radius: 6px;
+  font: inherit;
+  background: #fff;
+  color: #1f2937;
+}
+
+.escenario-actual {
+  margin: 10px 0;
+  padding: 9px 12px;
+  border-radius: 6px;
+  background: #f3f4f6;
+  font-size: 14px;
+}

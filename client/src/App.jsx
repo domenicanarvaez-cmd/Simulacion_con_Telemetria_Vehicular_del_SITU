@@ -67,10 +67,13 @@ export default function App() {
         onAplicar={(id) => enviar('escenarios:aplicar', id)}
         onRestaurar={(id) => enviar('escenarios:restaurar', id)}
       />
+
       <PanelEscenarios
         escenarios={escenarios}
         error={errorEscenario}
         red={red}
+        lineas={evaluacion?.lineas ?? []}
+        onAplicar={(id) => enviar('escenarios:aplicar', id)}
         onDeshacer={() => enviar('escenarios:deshacer')}
         onRehacer={() => enviar('escenarios:rehacer')}
       />
