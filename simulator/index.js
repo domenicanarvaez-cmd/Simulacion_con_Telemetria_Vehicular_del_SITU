@@ -323,6 +323,45 @@ socket.once('connect', () => {
       });
       validas++;
     }
+    const resumenZonas = ZONAS_CONGESTION.map((zona) => {
+  let unidades = 0;
+  let velocidadTotal = 0;
+  let detenidasTotal = 0;
+
+  for (let i = 0; i < UNIDADES; i++) {
+    if (zonaNombre[i] !== zona.id) continue;
+
+    unidades++;
+    velocidadTotal += velocidad[i];
+
+    if (detenido[i] === 1) {
+      detenidasTotal++;
+    }
+  }
+
+  if (unidades === 0) return null;
+
+  const velocidadPromedio = velocidadTotal / unidades;
+  const proporcionDetenidas = detenidasTotal / unidades;
+
+  let intensidad = 'baja';
+
+  if (velocidadPromedio <= VELOCIDAD_LIBRE * 0.35 || proporcionDetenidas >= 0.5) {
+    intensidad = 'alta';
+  } else if (velocidadPromedio <= VELOCIDAD_LIBRE * 0.55 || proporcionDetenidas >= 0.25) {
+    intensidad = 'media';
+  }
+
+  return {
+    id: zona.id,
+    unidades,
+    velocidadPromedio: Number(velocidadPromedio.toFixed(1)),
+    detenidas: detenidasTotal,
+    intensidad
+  };
+}).filter(Boolean);
+
+socket.emit('zonas', resumenZonas);
   }, periodoMs);
 
   if (DURACION_S > 0) {
