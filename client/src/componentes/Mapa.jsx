@@ -85,7 +85,7 @@ function AjustarVista({ posiciones }) {
   return null;
 }
 
-export default function Mapa({ flota = null, zonas = [] }) {
+export default function Mapa({ flota = null, zonas = [], red = null, comparacion = null }) {
   const [geojson, setGeojson] = useState(null);
   const [cargando, setCargando] = useState(true);
   const [error, setError] = useState('');
@@ -103,6 +103,26 @@ export default function Mapa({ flota = null, zonas = [] }) {
       ...datosPorId.get(zona.id)
     }));
 }, [zonas]);
+
+  // DASH-8: coordenadas de la ruta alternativa propuesta.
+  const posicionesAlternativa = useMemo(() => {
+    if (!red?.nodos || !comparacion?.propuesta?.nodos) return [];
+
+    const nodosPorId = new Map(
+      red.nodos.map((nodo) => [
+        String(nodo.id),
+        [Number(nodo.lat), Number(nodo.lng)]
+      ])
+    );
+
+    const puntos = comparacion.propuesta.nodos.map(
+      (id) => nodosPorId.get(String(id))
+    );
+
+    if (puntos.some((p) => !p || !p.every(Number.isFinite))) return [];
+    return puntos;
+  }, [red, comparacion]);
+
 
   useEffect(() => {
     const controlador = new AbortController();
@@ -427,6 +447,23 @@ export default function Mapa({ flota = null, zonas = [] }) {
             attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
             url="https://tile.openstreetmap.org/{z}/{x}/{y}.png"
           />
+
+          {/* DASH-8: alternativa con trazo punteado */}
+          {posicionesAlternativa.length > 1 && (
+            <Polyline
+              positions={posicionesAlternativa}
+              pathOptions={{
+                color: '#7c3aed',
+                weight: 5,
+                opacity: 0.95,
+                dashArray: '9 8',
+              }}
+            >
+              <Tooltip sticky>
+                Ruta alternativa: {comparacion.nombre}
+              </Tooltip>
+            </Polyline>
+          )}
            {/* DASH-5: zonas de congestión activas */}
           {zonasVisibles.map((zona) => {
             const colores = {

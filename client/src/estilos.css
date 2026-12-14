@@ -205,3 +205,31 @@ tr.fila-original td { color: #5a616b; font-style: italic; background: #f7f8fa; }
   background: #f3f4f6;
   font-size: 14px;
 }
+
+/* DASH-8: comparación de emisiones */
+.grafico-emisiones {
+  height: 280px;
+  min-height: 240px;
+  margin: 12px 0;
+}
+
+.resultado-emisiones {
+  padding: 12px;
+  border-radius: 6px;
+  margin-top: 12px;
+  font-size: 15px;
+}
+
+.resultado-emisiones p {
+  margin: 5px 0 0;
+}
+
+.resultado-emisiones.ahorro {
+  background: #dcfce7;
+  color: #166534;
+}
+
+.resultado-emisiones.incremento {
+  background: #ffedd5;
+  color: #9a3412;
+}
