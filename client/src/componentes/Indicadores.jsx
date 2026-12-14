@@ -8,7 +8,7 @@ export default function Indicadores({ m }) {
     { titulo: 'Unidades activas', valor: m ? m.unidadesActivas : '—', unidad: 'buses' },
     { titulo: 'Heap usado', valor: m ? MiB(m.heapUsed) : '—', unidad: 'MiB' },
     { titulo: 'Ocupación del buffer', valor: m ? `${m.tam}/${m.capacidad}` : '—', unidad: 'tramas' },
-    { titulo: 'Pérdidas / inválidas', valor: m ? `${m.perdidas} / ${m.invalidas}` : '—', unidad: 'tramas' },
+    { titulo: 'Tramas perdidas / inválidas', valor: m ? `${m.perdidas} / ${m.invalidas}` : '—', unidad: 'tramas' },
   ];
   return (
     <section className="indicadores">
