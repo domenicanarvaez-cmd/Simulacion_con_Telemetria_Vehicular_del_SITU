@@ -6,12 +6,14 @@ Añade:
 - filtro rápido por linea y contador en vivo de unidades activas
 */
 import { LISTA_RUTAS_SITU } from '../../../shared/rutasSitu.js';
+import { ZONAS_CONGESTION } from '../../../shared/zonasCongestion.js';
 import { useEffect, useMemo, useState } from 'react';
 import {
   MapContainer,
   TileLayer,
   Polyline,
   Polygon,
+  Circle,
   CircleMarker,
   Popup,
   Tooltip,
@@ -83,12 +85,24 @@ function AjustarVista({ posiciones }) {
   return null;
 }
 
-export default function Mapa({ flota = null }) {
+export default function Mapa({ flota = null, zonas = [] }) {
   const [geojson, setGeojson] = useState(null);
   const [cargando, setCargando] = useState(true);
   const [error, setError] = useState('');
   const [mostrarBuses, setMostrarBuses] = useState(true);
   const [filtroRuta, setFiltroRuta] = useState('TODAS');
+  const zonasVisibles = useMemo(() => {
+  const datosPorId = new Map(
+    zonas.map((zona) => [zona.id, zona])
+  );
+
+  return ZONAS_CONGESTION
+    .filter((zona) => datosPorId.has(zona.id))
+    .map((zona) => ({
+      ...zona,
+      ...datosPorId.get(zona.id)
+    }));
+}, [zonas]);
 
   useEffect(() => {
     const controlador = new AbortController();
@@ -413,6 +427,45 @@ export default function Mapa({ flota = null }) {
             attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
             url="https://tile.openstreetmap.org/{z}/{x}/{y}.png"
           />
+           {/* DASH-5: zonas de congestión activas */}
+          {zonasVisibles.map((zona) => {
+            const colores = {
+              alta: '#B71C1C',
+              media: '#E53935',
+              baja: '#FB8C00'
+            };
+
+            const color = colores[zona.intensidad] || '#FB8C00';
+
+            const etiquetas = {
+              alta: 'Alta',
+              media: 'Media',
+              baja: 'Baja'
+            };
+
+            return (
+              <Circle
+                key={`zona-${zona.id}`}
+                center={[zona.area.lat, zona.area.lon]}
+                radius={zona.area.radioM}
+                pathOptions={{
+                  color,
+                  weight: 2,
+                  opacity: 0.85,
+                  fillColor: color,
+                  fillOpacity: 0.25
+                }}
+              >
+                <Tooltip sticky>
+                  <strong>{zona.nombre}</strong>
+                  <div>Congestión: {etiquetas[zona.intensidad]}</div>
+                  <div>Buses en la zona: {zona.unidades}</div>
+                  <div>Velocidad promedio: {zona.velocidadPromedio} km/h</div>
+                  <div>Buses detenidos: {zona.detenidas}</div>
+                </Tooltip>
+              </Circle>
+            );
+          })}
 
           {geojson && (
             <>

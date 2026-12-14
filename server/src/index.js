@@ -14,6 +14,7 @@
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 import { Server } from 'socket.io';
+import { ZONAS_CONGESTION } from '../../shared/zonasCongestion.js';
 import { BufferCircular } from './bufferCircular.js';
 import { Metricas } from './metricas.js';
 import { esTramaValida } from './validacion.js';
@@ -82,6 +83,12 @@ const redPublica = {
 
 const io = new Server(config.puerto, { cors: { origin: '*' } });
 let ultimaEvaluacion = null;
+
+let zonasActivas = [];
+
+const IDS_ZONAS = new Set(
+  ZONAS_CONGESTION.map((zona) => zona.id)
+);
 
 /** Recorrido vigente de una línea en el formato del evento `rutas`. */
 const recorridoVigente = (i) => ({ lineaId: i, nodos: redPublica.lineas[i].nodos, paradas: redPublica.lineas[i].paradas });
@@ -187,11 +194,47 @@ io.on('connection', (socket) => {
     socket.join('simulador');
     // Si el simulador se reinicia, recibe los recorridos vigentes.
     lineas.forEach((_, i) => socket.emit('rutas', recorridoVigente(i)));
+    socket.on('zonas', (datos) => {
+  if (!Array.isArray(datos)) return;
+
+  const zonasValidas = new Map();
+
+  for (const zona of datos) {
+    if (!zona || typeof zona !== 'object') continue;
+    if (!IDS_ZONAS.has(zona.id)) continue;
+
+    if (!Number.isInteger(zona.unidades) || zona.unidades <= 0) continue;
+    if (!Number.isFinite(zona.velocidadPromedio) || zona.velocidadPromedio < 0) continue;
+    if (!Number.isInteger(zona.detenidas) ||
+        zona.detenidas < 0 ||
+        zona.detenidas > zona.unidades) continue;
+
+    if (!['baja', 'media', 'alta'].includes(zona.intensidad)) continue;
+
+    zonasValidas.set(zona.id, {
+      id: zona.id,
+      unidades: zona.unidades,
+      velocidadPromedio: zona.velocidadPromedio,
+      detenidas: zona.detenidas,
+      intensidad: zona.intensidad
+    });
+  }
+
+  zonasActivas = [...zonasValidas.values()];
+
+  io.to('dashboard').emit('zonas', zonasActivas);
+});
+
+    socket.on('disconnect', () => {
+      zonasActivas = [];
+      io.to('dashboard').emit('zonas', zonasActivas);
+    });
   }
 
   if (rol === 'dashboard') {
     socket.join('dashboard');
     socket.emit('red', redPublica);
+    socket.emit('zonas', zonasActivas);
     socket.emit('escenarios', escenarios.estado());
     socket.emit('escenarioActual', escenarios.estado());
     if (ultimaEvaluacion) socket.emit('evaluacion', ultimaEvaluacion);
