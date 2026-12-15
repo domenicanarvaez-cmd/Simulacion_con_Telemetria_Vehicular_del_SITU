@@ -1,0 +1,137 @@
+@startuml diagramaClases
+skinparam classAttributeIconSize 0
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam defaultFontSize 12
+skinparam linetype ortho
+skinparam nodesep 60
+skinparam ranksep 70
+hide empty members
+top to bottom direction
+skinparam class {
+  BackgroundColor<<U3>> #E8F1FB
+  BorderColor<<U3>> #2F5D8A
+  BackgroundColor<<previo>> #F2F2F2
+  BorderColor<<previo>> #7F7F7F
+}
+
+title Arquitectura de clases jerárquica del proyecto SITU (Unidad 03)
+
+' ===== Clases nuevas: server/src/arbol/ =====
+abstract class NodoArbol <<U3>> {
+  + clave
+  + dato
+}
+
+class NodoBST <<U3>> {
+  + izq : NodoBST
+  + der : NodoBST
+}
+
+class NodoAVL <<U3>> {
+  + altura : number
+}
+
+class NodoGeneral <<U3>> {
+  + hijos : NodoGeneral[]
+  + agregarHijo(nodo)
+}
+
+abstract class ArbolBinario <<U3>> {
+  # raiz : NodoBST
+  # tamanio : number
+  # comparador : (a, b) => number
+  + estaVacio() : boolean
+  + altura() : number
+  + recorrer(tipo) : Array
+}
+
+class ArbolBinarioBusqueda <<U3>> {
+  + insertar(clave, dato)
+  + buscar(clave)
+  + eliminar(clave)
+  + rango(min, max) : Array
+  + minimo()
+  + maximo()
+}
+
+class ArbolAVL <<U3>> {
+  + insertar(clave, dato)
+  + eliminar(clave)
+  + {static} desdeOrdenados(pares, comparador) : ArbolAVL
+  - rotarIzquierda(nodo)
+  - rotarDerecha(nodo)
+  - rebalancear(nodo)
+}
+
+class ArbolGeneral <<U3>> {
+  # raiz : NodoGeneral
+  + agregar(clavePadre, clave, dato)
+  + buscar(clave) : NodoGeneral
+  + recorrer(tipo) : Array
+}
+
+class ArbolRedSITU <<U3>> {
+  + {static} desdeRutas(RUTAS_SITU) : ArbolRedSITU
+  + lineas() : Array
+  + paradasDe(lineaId, sentido) : Array
+  + existeTrayecto(lineaId, sentido) : boolean
+}
+
+class Recorridos <<U3>> {
+  + {static} preorden(raiz) : Array
+  + {static} inorden(raiz) : Array
+  + {static} postorden(raiz) : Array
+  + {static} porNiveles(raiz) : Array
+}
+
+class IndiceTelemetria <<U3>> {
+  - arbol : ArbolAVL
+  - ventanaMs : number
+  + indexar(trama)
+  + consultarRango(tsInicio, tsFin) : Array
+  + podarAntesDe(ts)
+  + {static} desdeOrdenados(tramas) : IndiceTelemetria
+}
+
+' ===== Módulos previos (U1 y U2) =====
+class "ingesta.js\ncrearConsumidor()" as Ingesta <<previo>>
+class "BufferCircular" as Buffer <<previo>>
+class "mergeSort / quickSort\n(AA1-U2)" as Orden <<previo>>
+class "comparadores\n(AA1-U2)" as Comp <<previo>>
+class "busquedaBinaria / busquedaSecuencial\n(AA2-U2)" as Busq <<previo>>
+class "Heap / ColaPrioridad\n(AA3-U2)" as HeapC <<previo>>
+class "rutasSitu.js\nRUTAS_SITU" as Rutas <<previo>>
+class "index.js (servidor)" as Servidor <<previo>>
+
+' ===== Herencia =====
+NodoArbol <|-- NodoBST
+NodoBST <|-- NodoAVL
+NodoArbol <|-- NodoGeneral
+ArbolBinario <|-- ArbolBinarioBusqueda
+ArbolBinarioBusqueda <|-- ArbolAVL
+ArbolGeneral <|-- ArbolRedSITU
+
+' ===== Composición y agregación =====
+ArbolBinario "1" *-- "0..*" NodoBST : contiene
+ArbolGeneral "1" *-- "0..*" NodoGeneral : contiene
+NodoGeneral "1" o-- "0..*" NodoGeneral : hijos
+IndiceTelemetria "1" *-- "1" ArbolAVL
+
+' ===== Dependencias =====
+ArbolBinario ..> Recorridos : usa
+ArbolGeneral ..> Recorridos : usa
+ArbolBinario ..> Comp : recibe comparador
+Buffer <.. Ingesta : leer()
+Ingesta ..> IndiceTelemetria : indexar(copia de trama)
+IndiceTelemetria ..> Orden : datos ya ordenados
+Busq <.. IndiceTelemetria : validación en pruebas
+ArbolRedSITU ..> Rutas : construye desde
+Servidor ..> ArbolRedSITU : valida líneas y paradas
+HeapC .. ArbolBinario : coexisten
+
+legend bottom left
+  |<#E8F1FB> Clases nuevas de la Unidad 03 (server/src/arbol/) |
+  |<#F2F2F2> Módulos de U1 y U2 que se reutilizan |
+endlegend
+@enduml

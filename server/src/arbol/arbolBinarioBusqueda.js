@@ -67,4 +67,4 @@ class ArbolBinarioBusqueda {
     }
 }
 
-module.exports = { NodoBST, ArbolBinarioBusqueda };
+export { NodoBST, ArbolBinarioBusqueda };
