@@ -400,9 +400,22 @@ Soy responsable del código y los resultados entregados. Entiendo cómo opera la
 
 | Prompt | Para qué lo usé | Cómo validé |
 |---|---|---|
-| "Ayúdame a hacer mi parte de las diapositivas y el diálogo para la defensa" | Borrador del texto de mis diapositivas 1 y 2 y del guion del video | Revisé cada cifra contra `docs/resultados-avance.md`; las diapositivas las armé a mano en Canva |
 | "Revisa si el reparto está bien y qué falta en el repositorio" | Detectar que la ordenación y la búsqueda no se usaban juntas sobre los datos del proyecto y que faltaban las comparaciones de la ordenación | Lo confirmé buscando los imports en `server/src/index.js` y revisando `resultados.csv` |
 | "Revisa y corrige el informe y el cuadro comparativo con lo que está en el repositorio" | Borrador de `Informe_Final_ABPr_U2` y `Cuadro_Comparativo_Rendimiento_U2` a partir de los CSV | Comparé las tablas con `resultados.csv`, `resultados_busqueda.csv` y `resultados_heap.csv` |
 | (mismo pedido) | Scripts `pruebas/demoIntegrada.js` y `benchmarks/comparacionesOrdenamiento.js` | Los ejecuté: la demo da 2 340 comparaciones con secuencial y 12 con binaria para una unidad inexistente; `npm test` y `node pruebas/defensa.js` siguen aprobando |
 
 **Responsabilidad:** Entiendo el funcionamiento de los dos scripts y de cada cifra del informe. Soy responsable del contenido que entrego.
+
+---
+
+## AA1-U3 – Diagrama de clases jerárquico y rama de la Unidad 03 (Domenica Narvaez)
+
+**Herramienta:** Claude (Anthropic)
+
+| Prompt | Para qué lo usé | Cómo validé |
+|---|---|---|
+| "Reparte el AA1 de la unidad 3 y orientame para realizar la primera parte" *(adjunté instrucciones y rúbrica)* | Propuesta de clases de árboles (`NodoArbol`, `NodoBST`, `NodoAVL`, `NodoGeneral`, `ArbolBinario`, `ArbolBinarioBusqueda`, `ArbolAVL`, `ArbolGeneral`, `ArbolRedSITU`, `Recorridos`, `IndiceTelemetria`) y diagrama en PlantUML (`docs/u3/diagramaClases.puml`) | Abrí el `.puml` en un editor PlantUML en línea y revisé cada clase y relación |
+| "Ajusta el diagrama, dime que debería añadir para que sea real y práctico al proyecto" | Ajuste del diseño al código existente: clave (`ts`, `unidadId`), copia de la trama porque `BufferCircular.leer()` reutiliza el objeto, poda por ventana de tiempo y construcción de `ArbolRedSITU` desde `RUTAS_SITU` | Comparé las relaciones con `ingesta.js`, `bufferCircular.js` y `rutasSitu.js` del repositorio |
+| (mismo pedido) | Cambio de `module.exports` a `export` en `arbolBinarioBusqueda.js`, porque el proyecto usa módulos ESM | Claude lo probó importando la clase con `import`; yo ejecuté `npm test` y las pruebas siguen pasando |
+
+**Responsabilidad:** Entiendo el diagrama y cada relación con los módulos previos. Soy responsable del contenido que entrego.
