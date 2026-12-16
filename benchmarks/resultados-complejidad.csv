@@ -1,0 +1,4 @@
+capacidad,buffer_insertar_extraer_ns_por_operacion,array_push_shift_ns_por_operacion
+1000,14.11,79.65
+10000,7.37,69.72
+100000,7.40,75810.12

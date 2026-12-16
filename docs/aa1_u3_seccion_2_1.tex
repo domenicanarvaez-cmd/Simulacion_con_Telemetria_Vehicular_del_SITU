@@ -1,0 +1,80 @@
+\subsection{Justificación de la jerarquía de nodos y árboles binarios}
+\label{subsec:aa1-u3-arboles-binarios}
+
+Un árbol binario representa relaciones jerárquicas mediante nodos con, como
+máximo, dos hijos. A diferencia de un arreglo o una lista, sus enlaces permiten
+organizar los datos por claves y recorrer solo las ramas pertinentes para
+buscar o consultar rangos. La eficiencia depende de la altura del árbol: si
+esta es $h$, las operaciones que siguen una ruta desde la raíz cuestan
+$O(h)$; por eso un árbol desbalanceado puede perder la ventaja de la estructura
+\textsuperscript{[1], [2]}.
+
+\begin{itemize}
+    \item \texttt{NodoArbol}: representa un elemento y sus enlaces a los hijos
+    izquierdo y derecho. Encapsula la estructura común de un nodo, sin imponer
+    un criterio de orden.
+    \item \texttt{NodoBST}: representa una entrada con clave y dato. Sus hijos
+    mantienen la propiedad de búsqueda: las claves menores quedan a la
+    izquierda y las mayores a la derecha.
+    \item \texttt{NodoAVL}: añade a la información de búsqueda la altura o el
+    factor de balance necesario para detectar y corregir desequilibrios.
+    \item \texttt{ArbolBinario}: administra la raíz y las operaciones generales
+    de una estructura binaria. Por sí solo no garantiza que buscar una clave
+    sea más rápido que recorrer todos sus nodos.
+    \item \texttt{ArbolBinarioBusqueda}: aplica el orden por clave al insertar
+    y buscar; ese invariante también permite podar ramas durante una consulta
+    por rango.
+    \item \texttt{ArbolAVL}: conserva el orden de un árbol binario de búsqueda
+    y se rebalancea tras inserciones o eliminaciones mediante rotaciones, para
+    mantener una altura $O(\log n)$.
+\end{itemize}
+
+La tabla compara las estructuras para claves ordenables. Se considera una
+consulta por rango que devuelve $k$ elementos; la eliminación busca primero
+la clave y luego la retira. En la lista enlazada se supone que se mantiene el
+orden y que la operación recibe la clave, no una referencia directa al nodo.
+
+\begin{center}
+\small
+\begin{tabular}{|p{2.2cm}|p{2.5cm}|p{2.1cm}|p{2.1cm}|p{3.5cm}|}
+\hline
+\textbf{Estructura} & \textbf{Insertar} & \textbf{Buscar} &
+\textbf{Eliminar} & \textbf{Rango $[a,b]$} \\
+\hline
+Arreglo ordenado & $O(n)$ & $O(\log n)$ & $O(n)$ &
+$O(\log n+k)$ \\
+\hline
+Lista enlazada ordenada & $O(n)$ & $O(n)$ & $O(n)$ & $O(n)$ \\
+\hline
+BST sin balance garantizado & $O(n)$ peor caso &
+$O(n)$ peor caso & $O(n)$ peor caso &
+$O(h+k)$; $O(n+k)$ peor caso \\
+\hline
+AVL & $O(\log n)$ & $O(\log n)$ & $O(\log n)$ &
+$O(\log n+k)$ \\
+\hline
+\end{tabular}
+\end{center}
+
+En un BST, las operaciones de inserción, búsqueda y eliminación cuestan
+$O(h)$. Si las claves se insertan en un orden que deja el árbol equilibrado,
+estas operaciones cuestan $O(\log n)$; el BST no garantiza que esto ocurra y
+su peor caso es $O(n)$. Un AVL garantiza $h=O(\log n)$, por lo que evita esa
+degradación. En todas las consultas por rango, el término $k$ corresponde al
+costo inevitable de entregar los resultados.
+
+Esta diferencia importa para la telemetría: cuando se insertan claves
+distintas en orden creciente de \texttt{ts}, cada nueva clave sigue la rama
+derecha de un BST simple. Su altura puede crecer hasta $n$, convirtiéndolo en
+una estructura similar a una lista y llevando las operaciones a $O(n)$. La
+degradación observada en el experimento APE09
+(\texttt{lab09\_degradacion.js}) motiva el uso de AVL: sus rotaciones
+mantienen el árbol equilibrado aun con ese patrón de llegada.
+
+\textbf{Alcance de la implementación.} En esta rama, el módulo
+\texttt{server/src/arbol/arbolBinarioBusqueda.js} implementa
+\texttt{NodoBST} y \texttt{ArbolBinarioBusqueda}, con inserción, búsqueda,
+consulta por rango, recorrido en orden y cálculo de altura. No implementa
+\texttt{NodoArbol}, \texttt{NodoAVL}, \texttt{ArbolBinario}, \texttt{ArbolAVL}
+ni eliminación; esos nombres y sus costos se describen aquí como roles del
+diseño y complejidades teóricas, no como funcionalidades ya disponibles.
