@@ -419,3 +419,39 @@ Soy responsable del código y los resultados entregados. Entiendo cómo opera la
 | (mismo pedido) | Cambio de `module.exports` a `export` en `arbolBinarioBusqueda.js`, porque el proyecto usa módulos ESM | Claude lo probó importando la clase con `import`; yo ejecuté `npm test` y las pruebas siguen pasando |
 
 **Responsabilidad:** Entiendo el diagrama y cada relación con los módulos previos. Soy responsable del contenido que entrego.
+
+---
+
+## AA1-U3 - Verificación de integración U2-U3 (Issue #104)
+
+**Responsable:** Galo Benítez
+**Herramienta utilizada:** ChatGPT (OpenAI)
+**Componente:** Verificación de la arquitectura de clases y pruebas del árbol binario de búsqueda.
+
+### Alcance del uso
+
+Utilicé ChatGPT como apoyo para comprender las actividades asignadas en GitHub, revisar la arquitectura de clases de la Unidad 3 y comprobar que los módulos de ordenamiento, búsqueda, almacenamiento y gestión de prioridades de la Unidad 2 conservaran su funcionamiento.
+
+También recibí apoyo para preparar las pruebas automatizadas del árbol binario de búsqueda y organizar la documentación de integración U2-U3. Revisé el código generado, ejecuté las pruebas desde Git Bash y comprobé los resultados antes de incluirlos en el proyecto.
+
+### Consultas realizadas
+
+| Consulta | Uso del resultado | Cómo validé |
+|---|---|---|
+| Orientación sobre cómo trabajar con el Issue #104 mediante Git Bash, Visual Studio Code y GitHub. | Organizar el trabajo en la rama `feature/arboles-u3`. | Comprobé la rama y su sincronización con el repositorio remoto. |
+| Revisión de la arquitectura y de los módulos existentes de U2 y U3. | Identificar las clases implementadas y las relaciones propuestas en el diagrama. | Revisé los archivos fuente y el diagrama UML del proyecto. |
+| Apoyo para preparar pruebas del árbol binario de búsqueda. | Crear `server/test/arbolBinarioBusqueda.test.js` con ocho casos de prueba. | Ejecuté las pruebas individuales y comprobé sus resultados. |
+| Apoyo para organizar la documentación de verificación U2-U3. | Preparar `docs/u3/verificacion-integracion-u2-u3.md`. | Revisé el contenido y comprobé los resultados obtenidos en el proyecto. |
+
+*Las consultas de la tabla están resumidas y no constituyen transcripciones literales de todos los mensajes.*
+
+### Resultados de validación
+
+- Pruebas iniciales del proyecto: 179 aprobadas.
+- Pruebas específicas del árbol binario de búsqueda: 8 aprobadas.
+- Ejecución general posterior: 187 aprobadas y 0 fallidas.
+- Versión de Node.js utilizada: v24.21.0.
+
+### Responsabilidad
+
+Revisé y ejecuté el código y las pruebas incorporadas, comprobé los resultados y revisé la documentación preparada. Soy responsable de verificar el trabajo que presento y de comprender el funcionamiento de las pruebas realizadas.
