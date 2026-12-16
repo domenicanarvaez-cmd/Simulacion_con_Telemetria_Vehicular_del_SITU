@@ -2,8 +2,8 @@
  * Ingesta y consumo de tramas con dependencias inyectadas.
  *
  * Las funciones reciben como parámetros todo lo que usan (buffer, métricas,
- * validación, seguimiento de flota y reloj) en lugar de importarlo. Así el
- * servidor les pasa las instancias reales y las pruebas les pasan dobles
+ * validación, seguimiento de flota, índice BST y reloj) en lugar de importarlo.
+ * Así el servidor les pasa las instancias reales y las pruebas les pasan dobles
  * controlados, por ejemplo un reloj con hora fija.
  */
 
@@ -34,16 +34,18 @@ export function crearProcesador({ buffer, metricas, validar }) {
  *   buffer: {leer():object|null},
  *   metricas: {registrarConsumo(ts:number, ahora:number):void},
  *   flota: {procesar(id:number, lat:number, lng:number, v:number, ts:number, rutaId?:string, trayectoId?:string):boolean},
- *   reloj: () => number
+ *   reloj: () => number,
+ *   indiceUnidades?: {actualizar(t:object):void}
  * }} dependencias
  * @returns {() => number} Función que consume lo pendiente y devuelve cuántas tramas procesó.
  */
-export function crearConsumidor({ buffer, metricas, flota, reloj }) {
+export function crearConsumidor({ buffer, metricas, flota, reloj, indiceUnidades }) {
   return function consumir() {
     const ahora = reloj();
     let procesadas = 0;
     for (let t = buffer.leer(); t !== null; t = buffer.leer()) {
       metricas.registrarConsumo(t.ts, ahora);
+      indiceUnidades?.actualizar(t);
       flota.procesar(
         t.unidadId,
         t.lat,

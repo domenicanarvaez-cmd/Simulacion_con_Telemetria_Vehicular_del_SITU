@@ -3,7 +3,7 @@
  *
  * Flujo:
  *   simulador ──telemetria──▶ validación ──▶ BufferCircular
- *   consumidor (cada 100 ms): buffer → métricas de latencia → seguimiento de flota → acumulador de tramos
+ *   consumidor (cada 100 ms): buffer → métricas de latencia → índice BST → seguimiento de flota → acumulador de tramos
  *   cada 1 s: eventos metricas y flota al dashboard
  *   cada 5 s: evaluación de líneas y propuesta de rutas (evento evaluacion)
  *   escenarios: el dashboard aplica la ruta propuesta de una línea y puede
@@ -35,7 +35,7 @@ import { LISTA_RUTAS_SITU } from '../../shared/rutasSitu.js';
 import { ClienteOSRM } from './rutas/clienteOSRM.js';
 import { paradasDeTrayecto } from './rutas/tramosOSRM.js';
 import { recomendarRuta } from './rutas/rutaMenorEmision.js';
-import { ZONAS_CONGESTION } from '../../shared/zonasCongestion.js';
+import { IndiceUnidades } from './arbol/indiceUnidades.js';
 
 const RUTA_ESCENARIOS = join(
   dirname(fileURLToPath(import.meta.url)),
@@ -51,9 +51,16 @@ const flota = new SeguimientoFlota(grafo, lineas, acumulador, config);
 const evaluador = new EvaluadorRutas(grafo, acumulador, config.factores);
 const buffer = new BufferCircular(config.capacidad);
 const metricas = new Metricas();
+const indiceUnidades = new IndiceUnidades();
 
 const procesarTrama = crearProcesador({ buffer, metricas, validar: esTramaValida });
-const consumir = crearConsumidor({ buffer, metricas, flota, reloj: Date.now });
+const consumir = crearConsumidor({
+  buffer,
+  metricas,
+  flota,
+  reloj: Date.now,
+  indiceUnidades,
+});
 
 // Recorridos originales, para comparar contra los escenarios aplicados.
 const recorridosOriginales = red.lineas.map((l) => [...l.nodos]);
@@ -195,35 +202,35 @@ io.on('connection', (socket) => {
     // Si el simulador se reinicia, recibe los recorridos vigentes.
     lineas.forEach((_, i) => socket.emit('rutas', recorridoVigente(i)));
     socket.on('zonas', (datos) => {
-  if (!Array.isArray(datos)) return;
+      if (!Array.isArray(datos)) return;
 
-  const zonasValidas = new Map();
+      const zonasValidas = new Map();
 
-  for (const zona of datos) {
-    if (!zona || typeof zona !== 'object') continue;
-    if (!IDS_ZONAS.has(zona.id)) continue;
+      for (const zona of datos) {
+        if (!zona || typeof zona !== 'object') continue;
+        if (!IDS_ZONAS.has(zona.id)) continue;
 
-    if (!Number.isInteger(zona.unidades) || zona.unidades <= 0) continue;
-    if (!Number.isFinite(zona.velocidadPromedio) || zona.velocidadPromedio < 0) continue;
-    if (!Number.isInteger(zona.detenidas) ||
-        zona.detenidas < 0 ||
-        zona.detenidas > zona.unidades) continue;
+        if (!Number.isInteger(zona.unidades) || zona.unidades <= 0) continue;
+        if (!Number.isFinite(zona.velocidadPromedio) || zona.velocidadPromedio < 0) continue;
+        if (!Number.isInteger(zona.detenidas) ||
+            zona.detenidas < 0 ||
+            zona.detenidas > zona.unidades) continue;
 
-    if (!['baja', 'media', 'alta'].includes(zona.intensidad)) continue;
+        if (!['baja', 'media', 'alta'].includes(zona.intensidad)) continue;
 
-    zonasValidas.set(zona.id, {
-      id: zona.id,
-      unidades: zona.unidades,
-      velocidadPromedio: zona.velocidadPromedio,
-      detenidas: zona.detenidas,
-      intensidad: zona.intensidad
+        zonasValidas.set(zona.id, {
+          id: zona.id,
+          unidades: zona.unidades,
+          velocidadPromedio: zona.velocidadPromedio,
+          detenidas: zona.detenidas,
+          intensidad: zona.intensidad
+        });
+      }
+
+      zonasActivas = [...zonasValidas.values()];
+
+      io.to('dashboard').emit('zonas', zonasActivas);
     });
-  }
-
-  zonasActivas = [...zonasValidas.values()];
-
-  io.to('dashboard').emit('zonas', zonasActivas);
-});
 
     socket.on('disconnect', () => {
       zonasActivas = [];
@@ -259,39 +266,64 @@ io.on('connection', (socket) => {
   }
 
   // Alias requeridos por ESC-4 (compatibilidad con DASH-7)
-const aplicarPorLinea = (payload) => accionEscenario(socket, () => {
-  const lineaId = typeof payload === 'object' && payload !== null ? payload.lineaId : payload;
-  const i = lineas.findIndex((l) => l.id === lineaId);
-  if (i < 0) throw new Error(`Línea inexistente: ${lineaId}`);
-  const evaluacion = evaluador.evaluarLinea(lineas[i]);
-  if (!evaluacion.propuesta || evaluacion.mismaRuta) return null;
-  return escenarios.aplicar(
-    i,
-    evaluacion.nodos,
-    evaluacion.propuesta.nodos,
-    payload?.descripcion ?? `${lineas[i].nombre}: ruta propuesta`,
-  );
-});
+  const aplicarPorLinea = (payload) => accionEscenario(socket, () => {
+    const lineaId = typeof payload === 'object' && payload !== null ? payload.lineaId : payload;
+    const i = lineas.findIndex((l) => l.id === lineaId);
+    if (i < 0) throw new Error(`Línea inexistente: ${lineaId}`);
+    const evaluacion = evaluador.evaluarLinea(lineas[i]);
+    if (!evaluacion.propuesta || evaluacion.mismaRuta) return null;
+    return escenarios.aplicar(
+      i,
+      evaluacion.nodos,
+      evaluacion.propuesta.nodos,
+      payload?.descripcion ?? `${lineas[i].nombre}: ruta propuesta`,
+    );
+  });
 
-socket.on('escenarios:aplicar', aplicarPorLinea);
-socket.on('cambiarEscenario', aplicarPorLinea);
+  socket.on('escenarios:aplicar', aplicarPorLinea);
+  socket.on('cambiarEscenario', aplicarPorLinea);
 
-socket.on('escenarios:restaurar', (lineaId) => accionEscenario(socket, () => {
-  const i = lineas.findIndex((l) => l.id === lineaId);
-  if (i < 0) throw new Error(`Línea inexistente: ${lineaId}`);
-  const vigente = lineas[i].ruta.aArreglo();
-  if (vigente.join() === recorridosOriginales[i].join()) return null;
-  return escenarios.aplicar(i, vigente, recorridosOriginales[i], `${lineas[i].nombre}: ruta original`);
-}));
+  socket.on('escenarios:restaurar', (lineaId) => accionEscenario(socket, () => {
+    const i = lineas.findIndex((l) => l.id === lineaId);
+    if (i < 0) throw new Error(`Línea inexistente: ${lineaId}`);
+    const vigente = lineas[i].ruta.aArreglo();
+    if (vigente.join() === recorridosOriginales[i].join()) return null;
+    return escenarios.aplicar(i, vigente, recorridosOriginales[i], `${lineas[i].nombre}: ruta original`);
+  }));
 
-const ejecutarDeshacer = () => accionEscenario(socket, () => escenarios.deshacer());
-const ejecutarRehacer = () => accionEscenario(socket, () => escenarios.rehacer());
+  const ejecutarDeshacer = () => accionEscenario(socket, () => escenarios.deshacer());
+  const ejecutarRehacer = () => accionEscenario(socket, () => escenarios.rehacer());
 
-socket.on('escenarios:deshacer', ejecutarDeshacer);
-socket.on('deshacer', ejecutarDeshacer);
+  socket.on('escenarios:deshacer', ejecutarDeshacer);
+  socket.on('deshacer', ejecutarDeshacer);
 
-socket.on('escenarios:rehacer', ejecutarRehacer);
-socket.on('rehacer', ejecutarRehacer);
+  socket.on('escenarios:rehacer', ejecutarRehacer);
+  socket.on('rehacer', ejecutarRehacer);
+
+  // Consultas al índice BST de unidades (AA1-U3 / Issue #103)
+  socket.on('unidades:buscar', (datos) => {
+    const id = datos?.id;
+    socket.emit('unidades:encontrada', {
+      id: id ?? null,
+      unidad: indiceUnidades.buscarUnidad(id),
+    });
+  });
+
+  socket.on('unidades:rango', (datos) => {
+    const { min, max } = datos ?? {};
+    socket.emit('unidades:rango:resultado', {
+      min: min ?? null,
+      max: max ?? null,
+      unidades: indiceUnidades.unidadesEnRango(min, max),
+    });
+  });
+
+  socket.on('unidades:ordenadas', () => {
+    socket.emit('unidades:ordenadas:resultado', {
+      total: indiceUnidades.totalUnidades,
+      unidades: indiceUnidades.listarOrdenadas(),
+    });
+  });
 
   // Camino crítico: validar y escribir en O(1), sin crear objetos.
   socket.on('telemetria', (trama) => {
