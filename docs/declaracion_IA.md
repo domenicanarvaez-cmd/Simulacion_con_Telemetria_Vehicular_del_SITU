@@ -406,3 +406,27 @@ Soy responsable del código y los resultados entregados. Entiendo cómo opera la
 | (mismo pedido) | Scripts `pruebas/demoIntegrada.js` y `benchmarks/comparacionesOrdenamiento.js` | Los ejecuté: la demo da 2 340 comparaciones con secuencial y 12 con binaria para una unidad inexistente; `npm test` y `node pruebas/defensa.js` siguen aprobando |
 
 **Responsabilidad:** Entiendo el funcionamiento de los dos scripts y de cada cifra del informe. Soy responsable del contenido que entrego.
+
+---
+
+## AA1-U3 #102 – Jerarquía de nodos y árboles binarios
+
+**Herramienta:** Copilot SDK en VS Code. **Componente:** fragmento LaTeX
+`docs/aa1_u3_seccion_2_1.tex`.
+
+### Prompt y uso
+
+**Prompt:** «Realiza el issue AA1-U3: Justificar jerarquía de nodos y árboles binarios».
+
+Se utilizó IA como apoyo para redactar la responsabilidad de las clases
+solicitadas, organizar la comparación de complejidades entre arreglo ordenado,
+lista enlazada, BST y AVL, y explicar la degradación de un BST con claves
+crecientes de telemetría.
+
+### Revisión y responsabilidad
+
+Se contrastó el alcance descrito con el módulo BST existente en el repositorio.
+La tabla expresa costos teóricos y el texto distingue las clases y operaciones
+que todavía no están implementadas. El equipo debe revisar el borrador y
+cotejar la explicación del experimento con el material del APE09 antes de
+entregarlo; es responsable de la versión final.
