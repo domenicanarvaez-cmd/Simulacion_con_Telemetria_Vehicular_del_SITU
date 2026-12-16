@@ -400,7 +400,6 @@ Soy responsable del código y los resultados entregados. Entiendo cómo opera la
 
 | Prompt | Para qué lo usé | Cómo validé |
 |---|---|---|
-| "Ayúdame a hacer mi parte de las diapositivas y el diálogo para la defensa" | Borrador del texto de mis diapositivas 1 y 2 y del guion del video | Revisé cada cifra contra `docs/resultados-avance.md`; las diapositivas las armé a mano en Canva |
 | "Revisa si el reparto está bien y qué falta en el repositorio" | Detectar que la ordenación y la búsqueda no se usaban juntas sobre los datos del proyecto y que faltaban las comparaciones de la ordenación | Lo confirmé buscando los imports en `server/src/index.js` y revisando `resultados.csv` |
 | "Revisa y corrige el informe y el cuadro comparativo con lo que está en el repositorio" | Borrador de `Informe_Final_ABPr_U2` y `Cuadro_Comparativo_Rendimiento_U2` a partir de los CSV | Comparé las tablas con `resultados.csv`, `resultados_busqueda.csv` y `resultados_heap.csv` |
 | (mismo pedido) | Scripts `pruebas/demoIntegrada.js` y `benchmarks/comparacionesOrdenamiento.js` | Los ejecuté: la demo da 2 340 comparaciones con secuencial y 12 con binaria para una unidad inexistente; `npm test` y `node pruebas/defensa.js` siguen aprobando |
@@ -409,6 +408,7 @@ Soy responsable del código y los resultados entregados. Entiendo cómo opera la
 
 ---
 
+feat/aa1-u3-justificar-arboles
 ## AA1-U3 #102 – Jerarquía de nodos y árboles binarios
 
 **Herramienta:** Copilot SDK en VS Code. **Componente:** fragmento LaTeX
@@ -430,3 +430,52 @@ La tabla expresa costos teóricos y el texto distingue las clases y operaciones
 que todavía no están implementadas. El equipo debe revisar el borrador y
 cotejar la explicación del experimento con el material del APE09 antes de
 entregarlo; es responsable de la versión final.
+
+## AA1-U3 – Diagrama de clases jerárquico y rama de la Unidad 03 (Domenica Narvaez)
+
+**Herramienta:** Claude (Anthropic)
+
+| Prompt | Para qué lo usé | Cómo validé |
+|---|---|---|
+| "Reparte el AA1 de la unidad 3 y orientame para realizar la primera parte" *(adjunté instrucciones y rúbrica)* | Propuesta de clases de árboles (`NodoArbol`, `NodoBST`, `NodoAVL`, `NodoGeneral`, `ArbolBinario`, `ArbolBinarioBusqueda`, `ArbolAVL`, `ArbolGeneral`, `ArbolRedSITU`, `Recorridos`, `IndiceTelemetria`) y diagrama en PlantUML (`docs/u3/diagramaClases.puml`) | Abrí el `.puml` en un editor PlantUML en línea y revisé cada clase y relación |
+| "Ajusta el diagrama, dime que debería añadir para que sea real y práctico al proyecto" | Ajuste del diseño al código existente: clave (`ts`, `unidadId`), copia de la trama porque `BufferCircular.leer()` reutiliza el objeto, poda por ventana de tiempo y construcción de `ArbolRedSITU` desde `RUTAS_SITU` | Comparé las relaciones con `ingesta.js`, `bufferCircular.js` y `rutasSitu.js` del repositorio |
+| (mismo pedido) | Cambio de `module.exports` a `export` en `arbolBinarioBusqueda.js`, porque el proyecto usa módulos ESM | Claude lo probó importando la clase con `import`; yo ejecuté `npm test` y las pruebas siguen pasando |
+
+**Responsabilidad:** Entiendo el diagrama y cada relación con los módulos previos. Soy responsable del contenido que entrego.
+
+---
+
+## AA1-U3 - Verificación de integración U2-U3 (Issue #104)
+
+**Responsable:** Galo Benítez
+**Herramienta utilizada:** ChatGPT (OpenAI)
+**Componente:** Verificación de la arquitectura de clases y pruebas del árbol binario de búsqueda.
+
+### Alcance del uso
+
+Utilicé ChatGPT como apoyo para comprender las actividades asignadas en GitHub, revisar la arquitectura de clases de la Unidad 3 y comprobar que los módulos de ordenamiento, búsqueda, almacenamiento y gestión de prioridades de la Unidad 2 conservaran su funcionamiento.
+
+También recibí apoyo para preparar las pruebas automatizadas del árbol binario de búsqueda y organizar la documentación de integración U2-U3. Revisé el código generado, ejecuté las pruebas desde Git Bash y comprobé los resultados antes de incluirlos en el proyecto.
+
+### Consultas realizadas
+
+| Consulta | Uso del resultado | Cómo validé |
+|---|---|---|
+| Orientación sobre cómo trabajar con el Issue #104 mediante Git Bash, Visual Studio Code y GitHub. | Organizar el trabajo en la rama `feature/arboles-u3`. | Comprobé la rama y su sincronización con el repositorio remoto. |
+| Revisión de la arquitectura y de los módulos existentes de U2 y U3. | Identificar las clases implementadas y las relaciones propuestas en el diagrama. | Revisé los archivos fuente y el diagrama UML del proyecto. |
+| Apoyo para preparar pruebas del árbol binario de búsqueda. | Crear `server/test/arbolBinarioBusqueda.test.js` con ocho casos de prueba. | Ejecuté las pruebas individuales y comprobé sus resultados. |
+| Apoyo para organizar la documentación de verificación U2-U3. | Preparar `docs/u3/verificacion-integracion-u2-u3.md`. | Revisé el contenido y comprobé los resultados obtenidos en el proyecto. |
+
+*Las consultas de la tabla están resumidas y no constituyen transcripciones literales de todos los mensajes.*
+
+### Resultados de validación
+
+- Pruebas iniciales del proyecto: 179 aprobadas.
+- Pruebas específicas del árbol binario de búsqueda: 8 aprobadas.
+- Ejecución general posterior: 187 aprobadas y 0 fallidas.
+- Versión de Node.js utilizada: v24.21.0.
+
+### Responsabilidad
+
+Revisé y ejecuté el código y las pruebas incorporadas, comprobé los resultados y revisé la documentación preparada. Soy responsable de verificar el trabajo que presento y de comprender el funcionamiento de las pruebas realizadas.
+feature/arboles-u3
