@@ -22,6 +22,7 @@
     "bench:complejidad": "node benchmarks/rnf01-complejidad.js",
     "bench:gc": "node --expose-gc benchmarks/rnf07-gc.js ingenua && node --expose-gc benchmarks/rnf07-gc.js buffer",
     "bench:dijkstra": "node benchmarks/rnf09-dijkstra.js",
+    "bench:rut9": "node benchmarks/rut9-dijkstra-vs-osrm.js",
     "bench:heap": "node --expose-gc server/src/heap/benchmarkHeap.js",
     "bench:ordenamiento": "node --expose-gc server/src/ordenamiento/benchmark.js",
     "bench:busqueda": "node --expose-gc server/src/busqueda/benchmarkBusqueda.js",

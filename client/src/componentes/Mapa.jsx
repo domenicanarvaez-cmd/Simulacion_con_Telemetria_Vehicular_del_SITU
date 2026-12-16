@@ -6,13 +6,16 @@ Añade:
 - filtro rápido por linea y contador en vivo de unidades activas
 */
 import { LISTA_RUTAS_SITU } from '../../../shared/rutasSitu.js';
+import { ZONAS_CONGESTION } from '../../../shared/zonasCongestion.js';
 import { useEffect, useMemo, useState } from 'react';
 import {
   MapContainer,
   TileLayer,
   Polyline,
   Polygon,
+  Circle,
   CircleMarker,
+  Popup,
   Tooltip,
   useMap
 } from 'react-leaflet';
@@ -35,10 +38,12 @@ const PALETA = [
   '#283593'
 ];
 
-const COLOR_BUS_POR_RUTA = {
-  L2: '#D32F2F',
-  L7: '#1565C0',
-  L10: '#2E7D32'
+const NOMBRES_RUTAS_SIMULADAS = {
+  0: 'C1',
+  1: 'L2',
+  2: 'L7',
+  3: 'L10'
+
 };
 
 function obtenerIdRelacion(feature) {
@@ -80,12 +85,44 @@ function AjustarVista({ posiciones }) {
   return null;
 }
 
-export default function Mapa({ flota = null }) {
+export default function Mapa({ flota = null, zonas = [], red = null, comparacion = null }) {
   const [geojson, setGeojson] = useState(null);
   const [cargando, setCargando] = useState(true);
   const [error, setError] = useState('');
   const [mostrarBuses, setMostrarBuses] = useState(true);
   const [filtroRuta, setFiltroRuta] = useState('TODAS');
+  const zonasVisibles = useMemo(() => {
+  const datosPorId = new Map(
+    zonas.map((zona) => [zona.id, zona])
+  );
+
+  return ZONAS_CONGESTION
+    .filter((zona) => datosPorId.has(zona.id))
+    .map((zona) => ({
+      ...zona,
+      ...datosPorId.get(zona.id)
+    }));
+}, [zonas]);
+
+  // DASH-8: coordenadas de la ruta alternativa propuesta.
+  const posicionesAlternativa = useMemo(() => {
+    if (!red?.nodos || !comparacion?.propuesta?.nodos) return [];
+
+    const nodosPorId = new Map(
+      red.nodos.map((nodo) => [
+        String(nodo.id),
+        [Number(nodo.lat), Number(nodo.lng)]
+      ])
+    );
+
+    const puntos = comparacion.propuesta.nodos.map(
+      (id) => nodosPorId.get(String(id))
+    );
+
+    if (puntos.some((p) => !p || !p.every(Number.isFinite))) return [];
+    return puntos;
+  }, [red, comparacion]);
+
 
   useEffect(() => {
     const controlador = new AbortController();
@@ -118,8 +155,7 @@ export default function Mapa({ flota = null }) {
   }, []);
 
  // Indice de IDś de rutas para filtrar y asignar colores a buses
- const RUTAS_POR_INDICE = LISTA_RUTAS_SITU.map(r => r.id.toUpperCase());
-const COLOR_BUS_POR_RUTA = Object.fromEntries(
+ const COLOR_BUS_POR_RUTA = Object.fromEntries(
   LISTA_RUTAS_SITU.map(r => [r.id.toUpperCase(), r.color])
 );
 
@@ -136,15 +172,15 @@ const COLOR_BUS_POR_RUTA = Object.fromEntries(
       .map((u, idx) => {
         // Caso 1: Formato tupla compacto del servidor [unidadId, lineaIdx, lat, lng, velocidad]
         if (Array.isArray(u) && u.length >= 5) {
-          const [id, lineaIdx, lat, lng, velocidad] = u;
+          const [id, rutaCodigo, lat, lng, velocidad, detenido] = u;
           return {
             id: id ?? idx + 1,
-            rutaId: RUTAS_POR_INDICE[lineaIdx] || `L${lineaIdx}`,
+            rutaId: NOMBRES_RUTAS_SIMULADAS[rutaCodigo] ?? `Ruta ${rutaCodigo}`,
             trayectoId: '',
             lat: Number(lat),
             lng: Number(lng),
             velocidad: Number(velocidad ?? 0),
-            detenido: Number(velocidad ?? 0) < 1,
+            detenido: typeof detenido === 'boolean' ? detenido : Number(velocidad ?? 0) < 1,
             zona: null
           };
         }
@@ -412,6 +448,62 @@ const COLOR_BUS_POR_RUTA = Object.fromEntries(
             url="https://tile.openstreetmap.org/{z}/{x}/{y}.png"
           />
 
+          {/* DASH-8: alternativa con trazo punteado */}
+          {posicionesAlternativa.length > 1 && (
+            <Polyline
+              positions={posicionesAlternativa}
+              pathOptions={{
+                color: '#7c3aed',
+                weight: 5,
+                opacity: 0.95,
+                dashArray: '9 8',
+              }}
+            >
+              <Tooltip sticky>
+                Ruta alternativa: {comparacion.nombre}
+              </Tooltip>
+            </Polyline>
+          )}
+           {/* DASH-5: zonas de congestión activas */}
+          {zonasVisibles.map((zona) => {
+            const colores = {
+              alta: '#B71C1C',
+              media: '#E53935',
+              baja: '#FB8C00'
+            };
+
+            const color = colores[zona.intensidad] || '#FB8C00';
+
+            const etiquetas = {
+              alta: 'Alta',
+              media: 'Media',
+              baja: 'Baja'
+            };
+
+            return (
+              <Circle
+                key={`zona-${zona.id}`}
+                center={[zona.area.lat, zona.area.lon]}
+                radius={zona.area.radioM}
+                pathOptions={{
+                  color,
+                  weight: 2,
+                  opacity: 0.85,
+                  fillColor: color,
+                  fillOpacity: 0.25
+                }}
+              >
+                <Tooltip sticky>
+                  <strong>{zona.nombre}</strong>
+                  <div>Congestión: {etiquetas[zona.intensidad]}</div>
+                  <div>Buses en la zona: {zona.unidades}</div>
+                  <div>Velocidad promedio: {zona.velocidadPromedio} km/h</div>
+                  <div>Buses detenidos: {zona.detenidas}</div>
+                </Tooltip>
+              </Circle>
+            );
+          })}
+
           {geojson && (
             <>
               <AjustarVista posiciones={datosMapa.posiciones} />
@@ -484,32 +576,39 @@ const COLOR_BUS_POR_RUTA = Object.fromEntries(
               ))}
             </>
           )}
-
-          {/* Capa dinámica: Unidades del SITU simuladas en tiempo real */}
+          {/* Buses en movimiento en tiempo real */}
           {mostrarBuses && unidadesActivas.map(bus => {
             const colorRelleno = bus.detenido
-              ? '#F59E0B'
+              ? '#D32F2F'
               : COLOR_BUS_POR_RUTA[bus.rutaId] || '#10B981';
 
             return (
               <CircleMarker
                 key={`bus-${bus.id}`}
                 center={[bus.lat, bus.lng]}
-                radius={8}
+                radius={9}
                 pathOptions={{
-                  color: '#111827',
-                  weight: 2.5,
+                  color: '#ffffff',
+                  weight: 2,
                   fillColor: colorRelleno,
                   fillOpacity: 1
                 }}
               >
                 <Tooltip direction="top" offset={[0, -8]}>
                   <strong>Unidad #{bus.id}</strong>
-                  {bus.rutaId && <div>Línea: {bus.rutaId} {bus.trayectoId ? `(${bus.trayectoId})` : ''}</div>}
-                  <div>Estado: {bus.detenido ? 'Detenido (parada/semáforo)' : 'En movimiento'}</div>
+                  <div>Ruta: {bus.rutaId}</div>
                   <div>Velocidad: {bus.velocidad.toFixed(1)} km/h</div>
+                  <div>Estado: {bus.detenido ? 'Detenido' : 'En movimiento'}</div>
+                  {bus.trayectoId && <div>Trayecto: {bus.trayectoId}</div>}
                   {bus.zona && <div>Congestión: {bus.zona}</div>}
                 </Tooltip>
+                <Popup>
+                  <strong>Bus {bus.id}</strong>
+                  <div>Ruta: {bus.rutaId}</div>
+                  <div>Velocidad: {bus.velocidad.toFixed(1)} km/h</div>
+                  <div>Estado: {bus.detenido ? 'Detenido' : 'En movimiento'}</div>
+                  {bus.trayectoId && <div>Trayecto: {bus.trayectoId}</div>}
+                </Popup>
               </CircleMarker>
             );
           })}
@@ -530,7 +629,7 @@ const COLOR_BUS_POR_RUTA = Object.fromEntries(
         <div className="leyenda-ruta">
           <span
             className="leyenda-ruta-muestra"
-            style={{ backgroundColor: '#F59E0B', borderColor: '#111827', borderRadius: '50%' }}
+            style={{ backgroundColor: '#D32F2F', borderColor: '#ffffff', borderRadius: '50%' }}
           />
           <span>Bus detenido</span>
         </div>

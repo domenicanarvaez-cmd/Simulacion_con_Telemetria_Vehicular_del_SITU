@@ -17,6 +17,7 @@ export function useTelemetria() {
   const [metricas, setMetricas] = useState(null);
   const [historial, setHistorial] = useState([]);
   const [flota, setFlota] = useState(null);
+  const [zonas, setZonas] = useState([]);
   const [evaluacion, setEvaluacion] = useState(null);
   const [escenarios, setEscenarios] = useState(null);
   const [errorEscenario, setErrorEscenario] = useState(null);
@@ -29,7 +30,8 @@ export function useTelemetria() {
     socket.on('connect', () => setConectado(true));
     socket.on('disconnect', () => setConectado(false));
     socket.on('red', setRed);
-    socket.on('flota', setFlota);
+    socket.on('posiciones', setFlota);
+    socket.on('zonas', (ids) => {setZonas(Array.isArray(ids) ? ids : []); });
     socket.on('evaluacion', setEvaluacion);
     socket.on('escenarios', (e) => { setEscenarios(e); setErrorEscenario(null); });
     socket.on('escenarioActual', (e) => { setEscenarios(e); setErrorEscenario(null); });
@@ -48,5 +50,6 @@ export function useTelemetria() {
   /** Envía una acción al servidor (aplicar, restaurar, deshacer, rehacer). */
   const enviar = useCallback((evento, dato) => socketRef.current?.emit(evento, dato), []);
 
-  return { conectado, red, metricas, historial, flota, evaluacion, escenarios, errorEscenario, enviar };
+  return {conectado, red, metricas, historial, flota, zonas, evaluacion, escenarios, errorEscenario, enviar};
+
 }

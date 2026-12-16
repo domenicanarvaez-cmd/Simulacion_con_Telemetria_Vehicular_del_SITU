@@ -5,12 +5,14 @@ import GraficoSerie from './componentes/GraficoSerie.jsx';
 import Mapa from './componentes/Mapa.jsx';
 import TablaEvaluacion from './componentes/TablaEvaluacion.jsx';
 import PanelEscenarios from './componentes/PanelEscenarios.jsx';
+import ComparacionEmisiones from './componentes/ComparacionEmisiones.jsx';
 
 const MiB = (b) => b / 1048576;
 
 export default function App() {
-  const { conectado, red, metricas, historial, flota, evaluacion, escenarios, errorEscenario, enviar } = useTelemetria();
+  const {conectado, red, metricas, historial, flota, zonas, evaluacion, escenarios, errorEscenario, enviar} = useTelemetria();
   const [seleccionada, setSeleccionada] = useState(null);
+  const lineaComparacion = evaluacion?.lineas?.find((l) => l.id === seleccionada) ?? null;
 
   return (
     <div className="app">
@@ -24,8 +26,8 @@ export default function App() {
 
       <Indicadores m={metricas} />
 
-      {/* Mapa geográfico real de Loja con OpenStreetMap y unidades en tiempo real */}
-      <Mapa flota={flota} />
+      {/* Mapa geográfico real de Loja con OpenStreetMap */}
+      <Mapa flota={flota} zonas={zonas} red={red} comparacion={lineaComparacion} />
 
       <main className="cuerpo">
         <GraficoSerie
@@ -35,6 +37,18 @@ export default function App() {
           series={[
             { etiqueta: 'Emisión → servidor (promedio)', valor: (p) => p.latenciaPromedio, color: '#1f77b4' },
             { etiqueta: 'Servidor → interfaz', valor: (p) => p.latenciaInterfaz, color: '#ff7f0e' },
+          ]}
+        />
+        <GraficoSerie
+          titulo="Tramas por segundo"
+          unidad="tramas/s"
+          historial={historial}
+          series={[
+            {
+              etiqueta: 'Tramas procesadas',
+              valor: (p) => p.tramasPorSegundo,
+              color: '#00838F'
+            },
           ]}
         />
         <GraficoSerie
@@ -48,6 +62,8 @@ export default function App() {
         />
       </main>
 
+      <ComparacionEmisiones linea={lineaComparacion} />
+
       <TablaEvaluacion
         evaluacion={evaluacion}
         seleccionada={seleccionada}
@@ -55,10 +71,13 @@ export default function App() {
         onAplicar={(id) => enviar('escenarios:aplicar', id)}
         onRestaurar={(id) => enviar('escenarios:restaurar', id)}
       />
+
       <PanelEscenarios
         escenarios={escenarios}
         error={errorEscenario}
         red={red}
+        lineas={evaluacion?.lineas ?? []}
+        onAplicar={(id) => enviar('escenarios:aplicar', id)}
         onDeshacer={() => enviar('escenarios:deshacer')}
         onRehacer={() => enviar('escenarios:rehacer')}
       />

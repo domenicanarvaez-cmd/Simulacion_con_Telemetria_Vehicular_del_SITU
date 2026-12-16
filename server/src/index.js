@@ -14,6 +14,7 @@
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 import { Server } from 'socket.io';
+import { ZONAS_CONGESTION } from '../../shared/zonasCongestion.js';
 import { BufferCircular } from './bufferCircular.js';
 import { Metricas } from './metricas.js';
 import { esTramaValida } from './validacion.js';
@@ -30,6 +31,10 @@ import {
   cargarEscenariosJSON,
 } from './escenarios/persistenciaEscenarios.js';
 import { construirRedLoja, paradasDeRecorrido } from '../../shared/redLoja.js';
+import { LISTA_RUTAS_SITU } from '../../shared/rutasSitu.js';
+import { ClienteOSRM } from './rutas/clienteOSRM.js';
+import { paradasDeTrayecto } from './rutas/tramosOSRM.js';
+import { recomendarRuta } from './rutas/rutaMenorEmision.js';
 import { ZONAS_CONGESTION } from '../../shared/zonasCongestion.js';
 
 const RUTA_ESCENARIOS = join(
@@ -52,18 +57,6 @@ const consumir = crearConsumidor({ buffer, metricas, flota, reloj: Date.now });
 
 // Recorridos originales, para comparar contra los escenarios aplicados.
 const recorridosOriginales = red.lineas.map((l) => [...l.nodos]);
-
-/** Lista de posiciones para el evento `posiciones`. */
-function posicionesActuales() {
-  const { unidades } = flota.instantanea();
-  return unidades.map(([id, rutaId, lat, lon, velocidad]) => ({
-    id,
-    lat,
-    lon,
-    rutaId,
-    velocidad,
-  }));
-}
 
 /** Zonas cuyo horario pico está activo en este momento. */
 function zonasActivasAhora() {
@@ -91,6 +84,12 @@ const redPublica = {
 const io = new Server(config.puerto, { cors: { origin: '*' } });
 let ultimaEvaluacion = null;
 
+let zonasActivas = [];
+
+const IDS_ZONAS = new Set(
+  ZONAS_CONGESTION.map((zona) => zona.id)
+);
+
 /** Recorrido vigente de una línea en el formato del evento `rutas`. */
 const recorridoVigente = (i) => ({ lineaId: i, nodos: redPublica.lineas[i].nodos, paradas: redPublica.lineas[i].paradas });
 
@@ -116,6 +115,47 @@ const escenariosGuardados = cargarEscenariosJSON(RUTA_ESCENARIOS);
 if (escenariosGuardados) {
   escenarios.importar(escenariosGuardados);
   console.log(`[escenario] Historial restaurado desde ${RUTA_ESCENARIOS}`);
+}
+
+// Ruta de menor emisión por trayecto real del SITU (RUT-8, para DASH-8).
+const clienteOSRM = new ClienteOSRM();
+/** Recomendaciones ya calculadas por "trayecto@hora", para no repetir peticiones a OSRM. */
+const recomendaciones = new Map();
+
+/** Busca un trayecto real por su id, por ejemplo "L2_Ida". */
+function trayectoPorId(trayectoId) {
+  const clave = String(trayectoId).toUpperCase();
+  for (const ruta of LISTA_RUTAS_SITU) {
+    for (const t of Object.values(ruta.trayectos)) if (String(t.id).toUpperCase() === clave) return t;
+  }
+  return null;
+}
+
+/**
+ * Calcula (o toma de la caché) la ruta recomendada de un trayecto y la envía
+ * al socket que la pidió. Hora por defecto: la hora actual.
+ */
+async function enviarRecomendacion(socket, { trayectoId, hora } = {}) {
+  const trayecto = trayectoPorId(trayectoId);
+  if (!trayecto || trayecto.paradas.length < 2) {
+    socket.emit('recomendacion:error', `Trayecto inexistente o sin paradas: ${trayectoId}`);
+    return;
+  }
+  const ahora = new Date();
+  const h = Number.isFinite(hora) ? hora : ahora.getHours() + ahora.getMinutes() / 60;
+  const clave = `${trayecto.id}@${Math.floor(h * 2) / 2}`; // misma media hora = mismo resultado
+  if (!recomendaciones.has(clave)) {
+    // Se guarda la promesa: si dos dashboards piden lo mismo a la vez, OSRM se consulta una vez.
+    recomendaciones.set(clave, recomendarRuta(clienteOSRM, paradasDeTrayecto(trayecto), { hora: h }));
+  }
+  try {
+    const resultado = await recomendaciones.get(clave);
+    socket.emit('recomendacion', { trayectoId: trayecto.id, ...resultado });
+  } catch (err) {
+    recomendaciones.delete(clave); // permite reintentar si OSRM falló
+    console.error('[error] recomendación:', err.message);
+    socket.emit('recomendacion:error', err.message);
+  }
 }
 
 function evaluar() {
@@ -154,11 +194,47 @@ io.on('connection', (socket) => {
     socket.join('simulador');
     // Si el simulador se reinicia, recibe los recorridos vigentes.
     lineas.forEach((_, i) => socket.emit('rutas', recorridoVigente(i)));
+    socket.on('zonas', (datos) => {
+  if (!Array.isArray(datos)) return;
+
+  const zonasValidas = new Map();
+
+  for (const zona of datos) {
+    if (!zona || typeof zona !== 'object') continue;
+    if (!IDS_ZONAS.has(zona.id)) continue;
+
+    if (!Number.isInteger(zona.unidades) || zona.unidades <= 0) continue;
+    if (!Number.isFinite(zona.velocidadPromedio) || zona.velocidadPromedio < 0) continue;
+    if (!Number.isInteger(zona.detenidas) ||
+        zona.detenidas < 0 ||
+        zona.detenidas > zona.unidades) continue;
+
+    if (!['baja', 'media', 'alta'].includes(zona.intensidad)) continue;
+
+    zonasValidas.set(zona.id, {
+      id: zona.id,
+      unidades: zona.unidades,
+      velocidadPromedio: zona.velocidadPromedio,
+      detenidas: zona.detenidas,
+      intensidad: zona.intensidad
+    });
+  }
+
+  zonasActivas = [...zonasValidas.values()];
+
+  io.to('dashboard').emit('zonas', zonasActivas);
+});
+
+    socket.on('disconnect', () => {
+      zonasActivas = [];
+      io.to('dashboard').emit('zonas', zonasActivas);
+    });
   }
 
   if (rol === 'dashboard') {
     socket.join('dashboard');
     socket.emit('red', redPublica);
+    socket.emit('zonas', zonasActivas);
     socket.emit('escenarios', escenarios.estado());
     socket.emit('escenarioActual', escenarios.estado());
     if (ultimaEvaluacion) socket.emit('evaluacion', ultimaEvaluacion);
@@ -179,6 +255,7 @@ io.on('connection', (socket) => {
     }));
     socket.on('escenarios:deshacer', () => accionEscenario(socket, () => escenarios.deshacer()));
     socket.on('escenarios:rehacer', () => accionEscenario(socket, () => escenarios.rehacer()));
+    socket.on('recomendacion:pedir', (pedido) => enviarRecomendacion(socket, pedido));
   }
 
   // Alias requeridos por ESC-4 (compatibilidad con DASH-7)
@@ -245,8 +322,9 @@ setInterval(() => {
     datos.unidadesActivas = flota.unidadesActivas;
     datos.pasadasRegistradas = acumulador.totalPasadas();
     io.to('dashboard').emit('metricas', datos);
-    io.to('dashboard').emit('flota', flota.instantanea());
-    io.to('dashboard').emit('posiciones', posicionesActuales());
+    const instantanea = flota.instantanea();
+    io.to('dashboard').emit('flota', instantanea);
+    io.to('dashboard').emit('posiciones', instantanea);
     io.to('dashboard').emit('zonas', zonasActivasAhora());
 
     console.log(

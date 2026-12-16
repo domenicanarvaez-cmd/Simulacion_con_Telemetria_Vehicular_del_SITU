@@ -1,0 +1,7 @@
+algoritmo,tamano,comparaciones_promedio,n_log2_n
+MergeSort,1000,8711,9966
+QuickSort,1000,10925,9966
+MergeSort,10000,120457,132877
+QuickSort,10000,150562,132877
+MergeSort,100000,1536477,1660964
+QuickSort,100000,1916119,1660964
